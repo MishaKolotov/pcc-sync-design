@@ -188,3 +188,22 @@ The humans: a payer change is an **event**, not a field update. When the primary
 **Why.** A coverage change that only updates a field is technically synced and practically invisible. The sync's job is to make the *consequence* land on the person who has to act on it.
 
 **What the therapist sees:** the coverage timeline and payer-change banner on [`mockups/patient-chart.html`](mockups/patient-chart.html).
+
+## 5. Rollout & operations
+
+Sync ships behind a **per-facility feature flag**, and every facility starts in **dry-run**: ingest and reconciliation run at full speed, policies evaluate everything, and the output is a report of would-be changes — zero writes. Dry-run is how we validate the mapping config against a real facility's data before anyone commits to it, and it's the artifact we walk through with the facility before cutover.
+
+Cutover, per facility: enable ingest → run the activation wizard (§4.1) → work the review queue to zero → go live. For the first week, the facility's coordinator gets a daily reconciliation report — what synced, what disputed, what's pinned — because the first week is when mapping surprises and PCC data-quality issues surface, and we want them surfacing into a report someone reads, not into a therapist's chart.
+
+Steady-state health is four numbers per facility on the ops dashboard: events processed, disputes open, overrides active, and time since the last successful census sweep. Alert thresholds hang off the last two — a growing pile of active overrides means a facility isn't fixing its PCC records, and a stale census sweep means we're flying on webhooks alone. The operating principle from §3 applies here: a sync that fails must fail loudly to an operator, not quietly to a therapist.
+
+On HIPAA: access follows minimum-necessary — ops sees sync health and dispute counts, not chart contents; clinical data stays inside the therapist-facing product. Every write carries its source (`pcc`, `therapist`, or `override`) in a full audit trail, which is the same machinery the pin flow (§4.5) and the review queue already require. Logs and metrics carry entity ids, never PHI. A BAA with PointClickCare is assumed as part of the partnership agreement.
+
+## 6. Questions for the client
+
+The architectural decisions above are made, not deferred. What remains are questions where the answer is a business call:
+
+1. **Contract end.** When a facility ends its PCC relationship (or the therapy company loses the contract), does the facility's data freeze in place as read-only history, or does the client need a full export path? Both are buildable; they serve different commercial postures.
+2. **Census visibility.** Should a therapy company see PCC census data for facilities where it isn't yet contracted — useful for planning and sales — or is that scoped out for privacy and partnership-agreement reasons?
+3. **Override expiry defaults.** The pin offers 7/14/30 days (§4.5). Which default matches how quickly facilities actually correct their PCC records? This is a knob we'd rather set from the client's operational experience than from a guess.
+4. **Write-back to PCC.** Is a v2 that pushes therapist corrections back into PCC commercially interesting, or does the pin-plus-facility-fixes-PCC loop cover the real workflow? The answer changes the partnership conversation with PointClickCare, so it's worth deciding early even though it ships late.
