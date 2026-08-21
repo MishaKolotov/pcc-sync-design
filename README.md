@@ -7,7 +7,7 @@ Architecture challenge submission. Everything is readable in the browser in abou
 
 1. [DESIGN.md](DESIGN.md) — the design. If you read one thing, read §4: seven scenarios
    (existing data at cutover, field mapping, duplicates, admission conflicts, stale PCC
-   data, RA-only fields, mid-admission payer changes), each one ending in a decision
+   data, RA-only fields, mid-admission payor changes), each one ending in a decision
    instead of an open question.
 2. [Mockups](https://mishakolotov.github.io/pcc-sync-design/mockups/) — what the therapist
    sees: activation wizard, patient chart with field ownership, local override,

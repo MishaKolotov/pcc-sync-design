@@ -14,6 +14,8 @@ The brief says PCC is the source of truth "generally". This document defines exa
 - **Local overrides** (§4.5): a therapist can pin a correction over stale PCC data for a bounded time, with an audit trail.
 - **RA-only data** (§4.6): everything clinical and everything PCC doesn't model belongs to the therapist, full stop.
 
+A note on grounding: the public RehabAlpha site and demo video shaped this document's vocabulary and assumptions. The product organizes work as people → admissions → cases (one per discipline) → coverages, keeps payor details date-ranged per admission alongside billing periods and PDPM assessments, and surfaces problems through a **Notices** queue — "Patient Benjamin Evans doesn't have any payors. Fix it →", with snooze. Two things follow. First, the tables in §2 use the product's real nouns. Second, the review queue and drift warnings this design keeps reaching for are not a new surface: they are new notice types in a queue therapists already work.
+
 Assumptions are called out inline where they matter. Questions that need a business answer from the client rather than an architectural one are collected in §6.
 
 ## 2. Data model & mapping
@@ -22,7 +24,7 @@ Every synced entity in RehabAlpha carries a `pccLink` block: the PCC identifiers
 
 The **Owner** column is the contract with the therapist. **PCC** means sync writes the field and the UI shows a lock icon next to it; **RA** means sync never touches it and the therapist edits it freely.
 
-Field names below follow PCC's public API conventions; the detailed EHR API reference sits behind the partner login, so exact names are to be confirmed against the PCC sandbox once credentials are issued. The RehabAlpha-side names are assumptions of the same kind: without access to the live product, they mirror what a therapy EMR minimally needs. We've requested demo access to both systems to confirm the two sides of every table.
+Field names below follow PCC's public API conventions; the detailed EHR API reference sits behind the partner login and no sandbox was available for this exercise, so the PCC side stays to-be-confirmed. The RehabAlpha side follows the public product's own vocabulary (people, admissions, cases, coverages, payors). One spelling note: PCC's API says *payer* (`payerName`, `payerRank`), RehabAlpha says *payor* — the tables keep each system's own spelling, and the prose follows RehabAlpha's.
 
 ### Patients
 
@@ -45,9 +47,9 @@ Field names below follow PCC's public API conventions; the detailed EHR API refe
 | `admissionId` | `pccLink.admissionId` | PCC | Join key within a linked chart (§4.4). |
 | `admissionDate` | `admittedAt` | PCC | |
 | `dischargeDate` | `dischargedAt` | PCC | Absent means still admitted, not "cleared" — see merge policy (§4.6). |
-| `actionType` | ADT event type | PCC | admit / readmit / transfer / update / discharge — drives the lifecycle in §3. Leave of absence / bed hold (resident hospitalized, bed kept) arrives as a status update **within** the same admission, not a discharge: the therapy episode pauses and resumes, no new admission, no new chart. |
+| `actionType` | ADT event type | PCC | admit / readmit / transfer / update / discharge — drives the lifecycle in §3. Leave of absence / bed hold (resident hospitalized, bed kept) arrives as a status update **within** the same admission, not a discharge: the case pauses and resumes, no new admission, no new chart. |
 | `unit` / `room` / `bed` | `location` | PCC | Display-only for therapists; changes arrive as transfer events. |
-| — | therapy episode, plan of care, scheduling | RA | RA-only. A PCC admission anchors a therapy episode; it doesn't define it. Episodes carry a discipline (PT / OT / SLP), and authorizations are typically issued per discipline. |
+| — | cases, plan of care, scheduling | RA | RA-only. RehabAlpha organizes therapy as **cases** — one per discipline (PT / OT / SLP) under an admission. A PCC admission anchors cases; it doesn't define them. Authorizations are typically issued per discipline, i.e. per case. |
 
 ### Coverage
 
@@ -59,7 +61,7 @@ Field names below follow PCC's public API conventions; the detailed EHR API refe
 | `effectiveFromDate` / `effectiveThruDate` | `coverage[].effectiveFrom` / `effectiveThru` | PCC | |
 | — | authorization tracking, visit counts against auth | RA | RA-only; driven by coverage but owned by the therapy workflow. |
 
-Coverage is stored as a **timeline**: rows are appended and closed (`effectiveThru` set), never overwritten. Payers determine covered services, treatment frequency, authorization and documentation requirements, and a patient routinely carries more than one. So "what was the coverage on the date of service" is a billing-critical query, and an overwrite model destroys the answer. §4.7 covers what happens when coverage changes mid-admission.
+Coverage is stored as a **timeline**: rows are appended and closed (`effectiveThru` set), never overwritten — the same shape as the product's date-ranged payor details. Payors determine covered services, treatment frequency, authorization and documentation requirements, and a patient routinely carries more than one. So "what was the coverage on the date of service" is a billing-critical query, and an overwrite model destroys the answer. §4.7 covers what happens when coverage changes mid-admission.
 
 Mapping is **versioned configuration**. Enum maps and field lists drift with PCC API versions and occasionally differ per facility, so the config lives with org/facility settings and changes are audit-logged. A config change never rewrites history; it applies from its effective date forward.
 
@@ -184,13 +186,13 @@ The same policy closes the subtler hole: a PCC payload that *omits* a field mean
 
 **Decision.** Two parts, one for the data and one for the humans.
 
-The data: coverage is the timeline from §2. A payer change appends a new row and closes the old one with its `effectiveThru` date; nothing is overwritten. Billing can always answer "who was the payer on the date of this treatment", including for corrections that arrive late: PCC sometimes backdates a coverage change, and the timeline absorbs a backdated row where a current-state model would silently rewrite the past.
+The data: coverage is the timeline from §2. A payor change appends a new row and closes the old one with its `effectiveThru` date; nothing is overwritten. Billing can always answer "who was the payor on the date of this treatment", including for corrections that arrive late: PCC sometimes backdates a coverage change, and the timeline absorbs a backdated row where a current-state model would silently rewrite the past.
 
-The humans: a payer change has to interrupt somebody. When the primary payer changes on a chart with an active admission, the therapists on that case see a banner: the payer changed as of *date*, authorization, treatment frequency and documentation requirements may have changed, review the plan. The banner reaches every discipline with an active episode on the case — PT, OT and SLP usually hold separate authorizations, so one discipline's auth can die with the old payer while another's survives — and it links into the authorization workflow, which stays RA-owned (§2). The banner is dismissible per user but recorded (who saw it and when), because "the payer changed and nobody adjusted the plan" is one of the most expensive silent failures in contract therapy: the treatment happens, then doesn't get reimbursed.
+The humans: a payor change has to interrupt somebody. When the primary payor changes on a chart with an active admission, the therapists on that case see a banner: the payor changed as of *date*, authorization, treatment frequency and documentation requirements may have changed, review the plan. The banner reaches every discipline with an active case on the admission — PT, OT and SLP usually hold separate authorizations, so one discipline's auth can die with the old payor while another's survives — and it links into the authorization workflow, which stays RA-owned (§2). The banner is dismissible per user but recorded (who saw it and when), because "the payor changed and nobody adjusted the plan" is one of the most expensive silent failures in contract therapy: the treatment happens, then doesn't get reimbursed.
 
 **Why.** A coverage change that only updates a field is technically synced and practically invisible. The sync's job is to make the *consequence* land on the person who has to act on it.
 
-**What the therapist sees:** the coverage timeline and payer-change banner on [`mockups/patient-chart.html`](mockups/patient-chart.html).
+**What the therapist sees:** the coverage timeline and payor-change banner on [`mockups/patient-chart.html`](mockups/patient-chart.html).
 **Proof:** none needed here by design — the timeline is an append-and-close storage rule (§2), not a branching decision, which is why it isn't one of the three policy functions in `policies/`.
 
 ## 5. Rollout & operations
@@ -212,4 +214,4 @@ The architectural decisions above are made. What's left are the questions where 
 3. **Override expiry defaults.** The pin offers 7/14/30 days (§4.5). Which default matches how quickly facilities actually correct their PCC records? This is a knob we'd rather set from the client's operational experience than from a guess.
 4. **Write-back to PCC.** Is a v2 that pushes therapist corrections back into PCC commercially interesting, or does the pin-plus-facility-fixes-PCC loop cover the real workflow? The answer changes the partnership conversation with PointClickCare, so it's worth deciding early even though it ships late.
 5. **Private / family pay.** When the patient or family pays out of pocket and PCC carries no insurance record for the stay, does PCC remain the source of truth for coverage, or does RehabAlpha own it in that case? The ownership model handles either answer; someone has to pick one.
-6. **Authorization on payer change.** When the primary payer changes mid-admission (§4.7), should scheduling block until a new authorization is entered for each affected discipline, or warn and allow? Blocking protects reimbursement; warning protects continuity of care.
+6. **Authorization on payor change.** When the primary payor changes mid-admission (§4.7), should scheduling block until a new authorization is entered for each affected discipline, or warn and allow? Blocking protects reimbursement; warning protects continuity of care.
