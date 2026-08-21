@@ -36,6 +36,7 @@
     <div class="tile"><div class="num">214</div><div class="lbl">PCC residents</div></div>
     <div class="tile"><div class="num">41</div><div class="lbl">existing RehabAlpha charts</div></div>
     <div class="tile"><div class="num">32</div><div class="lbl">auto-linked (existing link or exact MRN)</div></div>
+    <div class="tile"><div class="num">173</div><div class="lbl">new charts will be created</div></div>
     <div class="tile attn"><div class="num" id="review-count">9</div><div class="lbl">need your review</div></div>
   </div>
 
@@ -63,8 +64,8 @@
         <tr>
           <td><div class="who">Margaret Kowalski</div><div class="meta">DOB Feb 3, 1941 · MRN-0117</div></td>
           <td><div class="who">Margaret Kowalski</div><div class="meta">DOB Feb 3, 1941 · last activity Aug 18</div></td>
-          <td><span class="badge badge-ok">High · 0.8</span></td>
-          <td class="small muted">last name + DOB match; chart has no MRN on file</td>
+          <td><span class="badge badge-ok">High · 1.0</span></td>
+          <td class="small muted">last name + first name + DOB match; chart has no MRN on file</td>
           <td class="actions">
             <button class="btn btn-sm resolve" data-done="Linked">Confirm link</button>
             <button class="btn-secondary btn-sm resolve" data-done="Kept separate">Not the same person</button>
@@ -74,8 +75,8 @@
         <tr>
           <td><div class="who">Walter Griggs</div><div class="meta">DOB Sep 9, 1937 · MRN-0203</div></td>
           <td><div class="who">Walt Griggs</div><div class="meta">DOB Sep 9, 1937 · last activity Aug 20</div></td>
-          <td><span class="badge badge-ok">High · 0.8</span></td>
-          <td class="small muted">last name + DOB match; first-name variant</td>
+          <td><span class="badge badge-ok">High · 0.9</span></td>
+          <td class="small muted">last name + DOB match; first initial matches (Walt / Walter)</td>
           <td class="actions">
             <button class="btn btn-sm resolve" data-done="Linked">Confirm link</button>
             <button class="btn-secondary btn-sm resolve" data-done="Kept separate">Not the same person</button>
@@ -88,16 +89,15 @@
           <td><span class="badge badge-warn">⚠ MRN matches two charts</span></td>
           <td class="small muted">MRN-0058 is on both charts — sync won't guess which one is her</td>
           <td class="actions">
-            <button class="btn btn-sm resolve" data-done="Linked">Confirm link</button>
-            <button class="btn-secondary btn-sm resolve" data-done="Kept separate">Not the same person</button>
+            <button class="btn btn-sm resolve" data-done="Linked to chosen chart">Choose which chart…</button>
             <button class="btn-ghost btn-sm resolve" data-done="New chart created">Create new chart</button>
           </td>
         </tr>
         <tr>
           <td><div class="who">Dorothy Whitfield</div><div class="meta">DOB Jun 21, 1944 · MRN-0166</div></td>
           <td><div class="who">D. Whitfield</div><div class="meta">DOB Jun 21, 1944 · last activity Jun 02</div></td>
-          <td><span class="badge badge-warn">Medium · 0.6</span></td>
-          <td class="small muted">last name + DOB match; first name abbreviated</td>
+          <td><span class="badge badge-ok">High · 0.9</span></td>
+          <td class="small muted">last name + DOB match; first initial matches (D. / Dorothy)</td>
           <td class="actions">
             <button class="btn btn-sm resolve" data-done="Linked">Confirm link</button>
             <button class="btn-secondary btn-sm resolve" data-done="Kept separate">Not the same person</button>
@@ -108,7 +108,7 @@
           <td><div class="who">Harold Nakamura</div><div class="meta">DOB Jan 12, 1939 · MRN-0079</div></td>
           <td><div class="who">Harold Nakamura</div><div class="meta">DOB Jan 21, 1939 · last activity Aug 19</div></td>
           <td><span class="badge badge-warn">Medium · 0.6</span></td>
-          <td class="small muted">exact name match; DOB differs — possible day/month transposition</td>
+          <td class="small muted">first + last name match; DOB differs — possible day/month transposition</td>
           <td class="actions">
             <button class="btn btn-sm resolve" data-done="Linked">Confirm link</button>
             <button class="btn-secondary btn-sm resolve" data-done="Kept separate">Not the same person</button>
@@ -119,7 +119,7 @@
           <td><div class="who">Rosa Delgado</div><div class="meta">DOB Nov 30, 1950 · MRN-0141</div></td>
           <td><div class="who">Rosa Delgado-Marin</div><div class="meta">DOB Nov 30, 1950 · last activity Aug 06</div></td>
           <td><span class="badge badge-warn">Medium · 0.6</span></td>
-          <td class="small muted">DOB match; last name partially matches (hyphenated)</td>
+          <td class="small muted">first name + DOB match; surname hyphenated in RehabAlpha</td>
           <td class="actions">
             <button class="btn btn-sm resolve" data-done="Linked">Confirm link</button>
             <button class="btn-secondary btn-sm resolve" data-done="Kept separate">Not the same person</button>

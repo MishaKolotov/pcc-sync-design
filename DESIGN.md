@@ -6,7 +6,7 @@ This document is organized around the situations that actually break EMR integra
 
 RehabAlpha is a live product. A facility that turns sync on is not an empty database: its therapists have been entering patients, admissions and insurance information by hand, possibly for years. Day one is a migration and matching problem, and that single fact drives more of the design than anything else (§4.1).
 
-Tenancy follows the contract-therapy business: a therapy company (the org, e.g. HealthPRO Heritage) works inside many facilities (e.g. Ferncrest SNF), and each facility runs its own PCC instance scoped by `orgUuid` + `facId`. Sync is configured and enabled **per facility**, because facilities go live one at a time, on different dates, with different amounts of pre-existing RehabAlpha data.
+Tenancy follows the contract-therapy business: a therapy company (e.g. HealthPRO Heritage) works inside many facilities (e.g. Ferncrest SNF). On the PCC side, `orgUuid` identifies the facility operator's organization and `facId` the facility within it — so a therapy company spans facilities across many PCC orgs, and every PCC identifier in this design is scoped by both. Sync is configured and enabled **per facility**, because facilities go live one at a time, on different dates, with different amounts of pre-existing RehabAlpha data.
 
 The brief says PCC is the source of truth "generally". This document defines exactly where "generally" ends:
 
@@ -33,6 +33,7 @@ Field names below follow PCC's public API conventions; the detailed EHR API refe
 | `firstName` / `lastName` | `name` | PCC | Overridable via pin (§4.5) — legal name changes reach PCC slowly. |
 | `birthDate` | `dateOfBirth` | PCC | |
 | `gender` | `gender` | PCC | Enum map, PCC codes → RA values; unmapped codes go to review, not to a default. |
+| `attendingPhysician` | `attendingPhysician` | PCC | The worked override example in §4.5 — a field facilities routinely let go stale. |
 | `patientStatus` | `pccLink.status` | PCC | Current / Discharged; informs, never deletes (§4.4). |
 | — | `preferredName` | RA | Therapist-editable, doesn't exist in PCC (§4.6). |
 | — | therapy flags, precautions, goals, clinical documentation | RA | Never synced. Sync has no opinion about clinical content. |
@@ -44,7 +45,7 @@ Field names below follow PCC's public API conventions; the detailed EHR API refe
 | `admissionId` | `pccLink.admissionId` | PCC | Join key within a linked chart (§4.4). |
 | `admissionDate` | `admittedAt` | PCC | |
 | `dischargeDate` | `dischargedAt` | PCC | Absent means still admitted, not "cleared" — see merge policy (§4.6). |
-| `actionType` | ADT event type | PCC | admit / readmit / transfer / update / discharge — drives the lifecycle in §3. |
+| `actionType` | ADT event type | PCC | admit / readmit / transfer / update / discharge — drives the lifecycle in §3. Leave of absence / bed hold (resident hospitalized, bed kept) arrives as a status update **within** the same admission, not a discharge: the therapy episode pauses and resumes, no new admission, no new chart. |
 | `unit` / `room` / `bed` | `location` | PCC | Display-only for therapists; changes arrive as transfer events. |
 | — | therapy episode, plan of care, scheduling | RA | RA-only. A PCC admission anchors a therapy episode; it doesn't define it. |
 
@@ -58,7 +59,7 @@ Field names below follow PCC's public API conventions; the detailed EHR API refe
 | `effectiveFromDate` / `effectiveThruDate` | `coverage[].effectiveFrom` / `effectiveThru` | PCC | |
 | — | authorization tracking, visit counts against auth | RA | RA-only; driven by coverage but owned by the therapy workflow. |
 
-Coverage is stored as a **timeline**: rows are appended and closed (`effectiveThru` set), never overwritten. Payors determine covered services, treatment frequency, authorization and documentation requirements, and a patient routinely carries more than one. So "what was the coverage on the date of service" is a billing-critical query, and an overwrite model destroys the answer. §4.7 covers what happens when coverage changes mid-admission.
+Coverage is stored as a **timeline**: rows are appended and closed (`effectiveThru` set), never overwritten. Payers determine covered services, treatment frequency, authorization and documentation requirements, and a patient routinely carries more than one. So "what was the coverage on the date of service" is a billing-critical query, and an overwrite model destroys the answer. §4.7 covers what happens when coverage changes mid-admission.
 
 Mapping is **versioned configuration**. Enum maps and field lists drift with PCC API versions and occasionally differ per facility, so the config lives with org/facility settings and changes are audit-logged. A config change never rewrites history; it applies from its effective date forward.
 
@@ -87,7 +88,7 @@ flowchart LR
 
 **Failures are loud.** Retry with backoff, then dead-letter, then a line on the ops dashboard with the facility name on it. Nothing fails silently, because a silent sync failure looks exactly like "the patient isn't here yet" to a therapist, who will then re-enter the patient by hand and manufacture the very duplicate problem §4.3 exists to avoid.
 
-The ADT lifecycle (admit, transfer, discharge, readmit) is handled as events against admission records, with the conflict rules in §4.4.
+The ADT lifecycle (admit, transfer, discharge, readmit, plus leave-of-absence updates within an admission) is handled as events against admission records, with the conflict rules in §4.4.
 
 ## 4. The seven scenarios that decide whether this integration survives contact with reality
 
@@ -110,9 +111,9 @@ The client's feedback on previous designs listed six concrete situations. They m
 
 **Decision.** The field-by-field tables in §2 are the answer, and the Owner column is the load-bearing part. Every synced field is owned by exactly one system. PCC-owned fields render with a lock icon and a "from PointClickCare" note; RA-owned fields have no lock and sync never writes them. There is no third state.
 
-Three mapping rules worth calling out. Enum translation (gender codes, payer types, ADT action types) goes through versioned maps: when PCC sends a code the map doesn't know, the record syncs with the field flagged for review rather than being dropped or defaulted; a payer type we can't classify is a billing question. Mapping config lives per org/facility, because PCC deployments differ, and changes are audit-logged with effective dates. And a field absent from a PCC payload means "not provided", never "cleared": the merge policy keeps the existing value (§4.6), so a partial PCC response can't blank out a chart.
+Three mapping rules worth calling out. Enum translation (gender codes, payer types, ADT action types) goes through versioned maps: when PCC sends a code the map doesn't know, the record syncs with the field flagged for review rather than being dropped or defaulted; a payer type we can't classify is a billing question. Mapping config lives per org/facility, because PCC deployments differ, and changes are audit-logged with effective dates. And a field missing from a PCC payload is treated as not provided — the merge policy keeps the existing value (§4.6), so a partial PCC response can't blank out a chart.
 
-**Why.** Most mapping documents describe the happy path and leave the edge behavior to whoever writes the code. The edge behavior *is* the mapping: what happens on unknown codes, missing fields, and config drift decides whether therapists trust the synced data.
+**Why.** Most mapping documents describe the happy path and leave the edge behavior to whoever writes the code. Here the edges are specified up front, because what happens on unknown codes, missing fields and config drift decides whether therapists trust the synced data.
 
 **What the therapist sees:** lock icons and source notes on [`mockups/patient-chart.html`](mockups/patient-chart.html).
 **Proof:** [`policies/src/merge-field.ts`](policies/src/merge-field.ts) — the absent-means-kept rule has a dedicated test.
@@ -125,7 +126,7 @@ Three mapping rules worth calling out. Enum translation (gender codes, payer typ
 
 *Sync-born duplicates can't happen.* Records created by sync get deterministic ids from (`orgUuid`, `facId`, PCC id), so a redelivered event or a re-run sweep writes to the same record it wrote to last time (§3).
 
-*Manually created duplicates are detected and never auto-merged.* When sync is about to create a chart, `matchIdentity` scores it against existing unlinked charts on name and birth date. At or above the 0.55 threshold, the pair goes to the review queue with human-readable reasons ("last name matches, date of birth matches"). The threshold only decides what reaches the queue; a merge always takes a human decision. That asymmetry is the whole design. A missed duplicate is an annoyance a coordinator fixes on Tuesday; a wrong merge puts one patient's clinical record into another patient's chart, and that's a patient-safety incident.
+*Manually created duplicates are detected and never auto-merged.* When sync is about to create a chart, `matchIdentity` scores it against existing unlinked charts on name and birth date. At or above the 0.55 threshold, the pair goes to the review queue with human-readable reasons ("last name matches, date of birth matches"). The threshold only decides what reaches the queue; a merge always takes a human decision. A missed duplicate is an annoyance a coordinator fixes on Tuesday; a wrong merge puts one patient's clinical record into another patient's chart, and that's a patient-safety incident.
 
 *Duplicates inside PCC* (a patient merged on the PCC side, or a readmission under a new `patientId`) resolve through existing-link precedence: a confirmed link outranks every other signal, so the previously linked chart keeps its identity and the new PCC id lands in review instead of spawning a twin.
 
@@ -144,7 +145,7 @@ Three mapping rules worth calling out. Enum translation (gender codes, payer typ
 
 A human resolves each dispute from a side-by-side view, PCC's version of the admission history against RehabAlpha's, and picks the canonical one.
 
-**Why.** Admission history is the spine that clinical documentation hangs on. An invisible correction to the spine is worse than a visible conflict.
+**Why.** Admission history is the spine that clinical documentation hangs on. A visible conflict costs a coordinator a few minutes; an invisible correction quietly moves notes onto the wrong record and surfaces months later, usually during an audit.
 
 **What the therapist sees:** [`mockups/admission-conflict.html`](mockups/admission-conflict.html).
 **Proof:** [`policies/src/reconcile-admission.ts`](policies/src/reconcile-admission.ts), [`policies/test/reconcile-admission.test.ts`](policies/test/reconcile-admission.test.ts).
@@ -153,7 +154,7 @@ A human resolves each dispute from a side-by-side view, PCC's version of the adm
 
 **Scenario.** PCC still lists the attending physician who retired last month. The therapist knows the correct value; the facility will fix PCC eventually, but the evaluation is due today, and a locked wrong field is exactly the kind of thing that makes users route around a system.
 
-**Decision.** A local override: the therapist "pins" the corrected value on a PCC-owned field, with a required reason and an expiry (7, 14 or 30 days). While the pin holds, sync keeps writing around it: incoming PCC values for that field are recorded but don't displace the pin. The chart shows the pinned value with a badge; the facility gets flagged to fix the record in PCC, because the source of truth gets fixed at the source. Every pin is audit-logged: who, when, why, and what PCC said at the time. On expiry, PCC wins again: if the facility fixed their record, the correct value flows in and nobody notices; if they didn't, the stale value comes back visibly and the therapist re-pins, which is itself a signal that the facility loop is broken.
+**Decision.** A local override: the therapist "pins" the corrected value on a PCC-owned field, with a required reason and an expiry (7, 14 or 30 days). While the pin holds, sync keeps writing around it: incoming PCC values for that field are recorded but don't displace the pin. The chart shows the pinned value with a badge; the facility gets flagged to fix the record in PCC, because the source of truth gets fixed at the source. Every pin is audit-logged: who, when, why, and what PCC said at the time. On expiry, PCC wins again: if the facility fixed their record, the correct value flows in and nobody notices; if they didn't, the pin's owner gets an expiry notification, the stale value comes back visibly, and the therapist re-pins — which is itself a signal that the facility loop is broken.
 
 Write-back to PCC is deliberately out of scope for v1. PCC's write API coverage varies by facility agreement, and pushing therapist edits into the facility's system of record is as much a governance question as a technical one. The pin gives therapists a safe valve that doesn't fork the truth: RehabAlpha is right *today*, PCC is right *eventually*, and the audit trail shows the gap.
 
@@ -177,7 +178,7 @@ The same policy closes the subtler hole: a PCC payload that *omits* a field mean
 
 ### 4.7 Coverage changes mid-admission
 
-**Scenario.** From the brief: "a patient may have multiple payors, and their coverage may change during an admission." Betty comes in under Medicare Part A; on day 21 she transitions to a Managed Care plan. Covered services, treatment frequency, authorization requirements and documentation rules all just changed, mid-episode.
+**Scenario.** From the brief: "a patient may have multiple payors, and their coverage may change during an admission." Betty comes in under Medicare Part A; when her Part A benefit days exhaust, her Managed Medicaid plan becomes primary. Covered services, treatment frequency, authorization requirements and documentation rules all just changed, mid-episode.
 
 **Decision.** Two parts, one for the data and one for the humans.
 

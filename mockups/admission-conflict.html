@@ -42,7 +42,7 @@
     <div class="card">
       <div class="src-tag">RehabAlpha has</div>
       <dl class="kv">
-        <dt>Admission</dt><dd>#900</dd>
+        <dt>Admission</dt><dd>manual — no PCC id</dd>
         <dt>Attached to</dt><dd>chart "B. Harmon" <span class="muted">(created manually May 2026)</span></dd>
         <dt>Status</dt><dd>still active</dd>
         <dt>Last visit</dt><dd>documented Aug 19</dd>
@@ -55,7 +55,7 @@
     <p style="margin:0 0 6px"><span class="badge badge-warn">⚠ Conflict</span>&nbsp;
       <b>The PCC admission maps to a different RehabAlpha chart.</b></p>
     <p class="muted small" style="margin:0">PCC admission #901 belongs to the linked chart for Betty Harmon (MRN-0042),
-      but a manually created admission #900 — with therapy visits documented as recently as yesterday —
+      but a manually created admission — with therapy visits documented as recently as yesterday —
       is still active on the hand-made chart "B. Harmon". Attaching #901 silently would leave two active
       admissions for what is probably the same person, with clinical notes split across both.</p>
   </div>
@@ -64,8 +64,9 @@
     <h2>Resolve</h2>
     <div class="choice">
       <button class="btn">Attach to this chart</button>
-      <div class="why">Closes the manual admission #900 and attaches PCC admission #901 here.
-        The visits already documented on #900 are preserved in this chart's history — nothing is deleted.</div>
+      <div class="why">Closes the manual admission and attaches PCC admission #901 here.
+        The visits already documented on it are preserved in this chart's history — nothing is deleted.
+        The hand-made chart "B. Harmon" goes to identity review to be merged or kept separate.</div>
     </div>
     <div class="choice">
       <button class="btn-secondary">Keep separate &amp; flag facility</button>
@@ -73,7 +74,7 @@
         until someone answers — sync changes nothing.</div>
     </div>
     <div class="choice">
-      <button class="btn-secondary">Send to review queue</button>
+      <button class="btn-secondary">Escalate to supervisor</button>
       <div class="why">A supervisor decides. The chart stays as-is until then.</div>
     </div>
   </div>
