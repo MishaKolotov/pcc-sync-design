@@ -1,5 +1,5 @@
 export type IsoDate = string;     // YYYY-MM-DD
-export type IsoDateTime = string; // ISO 8601, always UTC ("Z") — lexicographic compare is valid
+export type IsoDateTime = string; // ISO 8601 UTC ("Z") — compare via Date.parse, not string order
 
 // ---------------- Identity matching ----------------
 
@@ -60,9 +60,13 @@ export type MergeOutcome =
 export type AdtEventType = 'admit' | 'readmit' | 'transfer' | 'update' | 'discharge';
 
 export interface PccAdmissionEvent {
+  /** Travels with the event for audit/logging; reconciliation keys on
+   * pccAdmissionId — patient identity is resolved upstream by matchIdentity. */
   pccPatientId: number;
   pccAdmissionId: number;
   type: AdtEventType;
+  /** Event time from PCC, kept for audit; ordering safety comes from the
+   * re-fetch-current-state pattern (DESIGN.md §3), not from this field. */
   effectiveAt: IsoDateTime;
 }
 

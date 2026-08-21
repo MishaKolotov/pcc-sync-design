@@ -59,6 +59,27 @@ describe('matchIdentity', () => {
     expect(d.kind).toBe('review');
   });
 
+  it('never auto-links on a shared placeholder MRN (N/A on both sides)', () => {
+    const d = matchIdentity(
+      { ...betty, medicalRecordNumber: 'N/A' },
+      [chart({ raPatientId: 'ra-x', firstName: 'Carl', lastName: 'Nguyen', birthDate: '1939-01-02', medicalRecordNumber: 'N/A' })],
+    );
+    expect(d).toEqual({ kind: 'create' });
+  });
+
+  it('matches MRNs case- and whitespace-insensitively', () => {
+    const d = matchIdentity({ ...betty, medicalRecordNumber: ' mrn-0042 ' }, [chart({ medicalRecordNumber: 'MRN-0042', firstName: 'Elizabeth' })]);
+    expect(d).toEqual({ kind: 'auto-link', raPatientId: 'ra-1', signal: 'exact-mrn' });
+  });
+
+  it('scores identical non-Latin names into review instead of silently duplicating', () => {
+    const d = matchIdentity(
+      { orgUuid: 'org-1', facId: 12, patientId: 5000, firstName: 'Михаил', lastName: 'Иванов', birthDate: '1950-02-02' },
+      [chart({ raPatientId: 'ra-cyr', firstName: 'Михаил', lastName: 'Иванов', birthDate: '1950-02-02' })],
+    );
+    expect(d.kind).toBe('review');
+  });
+
   it('treats a weak partial (last name only) as below the review threshold', () => {
     const d = matchIdentity({ ...betty, medicalRecordNumber: undefined }, [chart({ firstName: 'Karen', birthDate: '1950-06-01' })]);
     expect(d).toEqual({ kind: 'create' });

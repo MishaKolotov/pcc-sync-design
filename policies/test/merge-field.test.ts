@@ -37,6 +37,16 @@ describe('mergeField', () => {
       .toEqual({ value: 'Dr. Chen', source: 'ra', action: 'kept' });
   });
 
+  it('treats an explicit null from PCC as not provided, never as clearing the field', () => {
+    expect(mergeField(pccOwned, null, 'Dr. Chen', undefined, NOW))
+      .toEqual({ value: 'Dr. Chen', source: 'ra', action: 'kept' });
+  });
+
+  it('expires the override at exactly expiresAt and under mixed timestamp precision', () => {
+    expect(mergeField(pccOwned, 'Dr. Smith', 'Dr. Chen', override, '2026-08-27T09:00:00Z').action).toBe('override-expired');
+    expect(mergeField(pccOwned, 'Dr. Smith', 'Dr. Chen', override, '2026-08-27T09:00:00.500Z').action).toBe('override-expired');
+  });
+
   it('keeps the existing value when the PCC payload omits the field (absent ≠ cleared)', () => {
     expect(mergeField(pccOwned, undefined, 'Dr. Chen', undefined, NOW))
       .toEqual({ value: 'Dr. Chen', source: 'ra', action: 'kept' });

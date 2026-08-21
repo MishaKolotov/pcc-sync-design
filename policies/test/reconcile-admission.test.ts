@@ -47,6 +47,20 @@ describe('reconcileAdmission', () => {
     expect(r.warnings.length).toBeGreaterThan(0);
   });
 
+  it('disputes regardless of array order when one PCC admission id sits on two patients', () => {
+    const own = adm({});
+    const other = adm({ raAdmissionId: 'adm-2', raPatientId: 'ra-OTHER' });
+    for (const order of [[own, other], [other, own]]) {
+      expect(reconcileAdmission(ev({}), 'ra-1', order)).toMatchObject({ action: 'dispute', code: 'admission.patientMismatch' });
+    }
+  });
+
+  it('warns when a readmit reuses the id of a discharged admission instead of silently reviving it', () => {
+    const r = reconcileAdmission(ev({ type: 'readmit' }), 'ra-1', [adm({ status: 'discharged' })]);
+    if (r.action !== 'update') throw new Error('expected update');
+    expect(r.warnings.length).toBeGreaterThan(0);
+  });
+
   it('surfaces drift when the active admission was entered by hand on a suspected duplicate chart', () => {
     const r = reconcileAdmission(ev({ pccAdmissionId: 901 }), 'ra-1', [adm({ raPatientId: 'ra-manual', pccAdmissionId: undefined })]);
     if (r.action !== 'attach') throw new Error('expected attach');

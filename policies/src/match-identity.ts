@@ -2,8 +2,29 @@ import type { MatchDecision, PccPatientRef, RaPatientCandidate, ScoredCandidate 
 
 export const REVIEW_THRESHOLD = 0.55;
 
-const normalize = (s: string | undefined): string =>
-  (s ?? '').toLowerCase().normalize('NFKD').replace(/[^a-z]/g, '');
+const normalize = (s: string | undefined): string => {
+  const base = (s ?? '').toLowerCase().normalize('NFKD');
+  const latin = base.replace(/[^a-z]/g, '');
+  // Non-Latin names would strip to '' and never score — fall back to the
+  // case-folded original so identical names still reach the review queue.
+  return latin || base.trim();
+};
+
+const PLACEHOLDER_MRNS = new Set(['', 'N/A', 'NA', 'NONE', 'UNKNOWN', 'PENDING', '0', '-', '--']);
+
+/**
+ * MRNs arrive dirty. Trim + uppercase, then reject placeholder values and
+ * implausible strings: a shared placeholder ('N/A' on both sides) must never
+ * auto-link two different people. Invalid MRN → undefined, and the patient
+ * falls through to demographic scoring as if no MRN was provided.
+ */
+const validMrn = (raw: string | undefined): string | undefined => {
+  if (!raw) return undefined;
+  const mrn = raw.trim().toUpperCase();
+  if (PLACEHOLDER_MRNS.has(mrn)) return undefined;
+  if (mrn.length < 3 || !/\d/.test(mrn)) return undefined;
+  return mrn;
+};
 
 /**
  * Decide how an incoming PCC patient maps onto existing RehabAlpha charts.
@@ -11,13 +32,18 @@ const normalize = (s: string | undefined): string =>
  * clinical records, which is a patient-safety incident. Only authoritative
  * signals (a previously confirmed link, or a unique exact MRN) auto-link;
  * everything else goes to the human review queue.
+ *
+ * Candidates MUST all come from the same facility (orgUuid + facId): MRNs are
+ * facility-scoped, and cross-facility candidate lists would let a colliding
+ * MRN from another building auto-link strangers.
  */
 export function matchIdentity(pcc: PccPatientRef, candidates: RaPatientCandidate[]): MatchDecision {
   const existing = candidates.find(c => c.linkedPccPatientId === pcc.patientId);
   if (existing) return { kind: 'auto-link', raPatientId: existing.raPatientId, signal: 'existing-link' };
 
-  if (pcc.medicalRecordNumber) {
-    const mrnMatches = candidates.filter(c => c.medicalRecordNumber === pcc.medicalRecordNumber);
+  const pccMrn = validMrn(pcc.medicalRecordNumber);
+  if (pccMrn) {
+    const mrnMatches = candidates.filter(c => validMrn(c.medicalRecordNumber) === pccMrn);
     // An MRN pointing at a chart that is already linked to a DIFFERENT PCC record
     // is a PCC-side merge or a readmission under a new id — never auto-link,
     // never create a twin chart; a human untangles it.

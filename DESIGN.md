@@ -55,8 +55,8 @@ Field names below follow PCC's public API conventions; the detailed EHR API refe
 
 | PCC field | RehabAlpha field | Owner | Notes |
 |---|---|---|---|
-| `payerName` | `coverage[].payerName` | PCC | |
-| `payerType` | `coverage[].payerType` | PCC | Medicare A / Medicare B / Managed Care / Medicaid / Private / other — enum map, versioned. |
+| `payerName` | `coverage[].payorName` | PCC | |
+| `payerType` | `coverage[].payorType` | PCC | Medicare A / Medicare B / Managed Care / Medicaid / Private / other — enum map, versioned. |
 | `payerRank` | `coverage[].rank` | PCC | Primary / secondary / tertiary. |
 | `effectiveFromDate` / `effectiveThruDate` | `coverage[].effectiveFrom` / `effectiveThru` | PCC | |
 | — | authorization tracking, visit counts against auth | RA | RA-only; driven by coverage but owned by the therapy workflow. |
@@ -104,6 +104,8 @@ The client's feedback on previous designs listed six concrete situations. They m
 
 **Decision.** Activation is a wizard, not a switch. Turning sync on starts a supervised matching session: the wizard pulls the PCC census, runs every resident through `matchIdentity` against the existing RA charts, and shows the result as three buckets: auto-linked, needs review, new chart. Auto-linking happens only on authoritative signals: a previously confirmed link, or a unique exact MRN match. Everything fuzzy (same last name and birth date, similar names) lands in a review queue where a coordinator resolves each pair with three buttons: *same person* (link), *not the same person* (keep separate, never ask again), *create new chart*. The facility goes live only when the queue hits zero. Until then, existing charts are untouched and nothing merges automatically. A dry-run mode produces the full report of every link, every conflict and every would-be write before sync writes a single row.
 
+One product decision made explicit: the wizard covers the **full census**, not just the current caseload. A chart without a case is inert — it schedules nothing and raises no notices — but having every resident chart-ready is what lets a new referral start at the evaluation instead of at data entry, and it is what feeds screening. If the client prefers referral-only chart creation, the wizard gains a toggle and §4.3's duplicate detection carries the load when referrals arrive; the tradeoff is a manual-entry window that produces exactly the duplicates §4.3 exists to catch.
+
 **Why.** The failure mode that matters here is two years of clinical documentation attached to the wrong person, which is far worse than a missing chart. Making a human confirm every non-obvious match costs the facility an afternoon; the alternative costs an incident report.
 
 **What the therapist sees:** [`mockups/activation-wizard.html`](mockups/activation-wizard.html).
@@ -115,7 +117,7 @@ The client's feedback on previous designs listed six concrete situations. They m
 
 **Decision.** The field-by-field tables in §2 are the answer, and the Owner column is the load-bearing part. Every synced field is owned by exactly one system. PCC-owned fields render with a lock icon and a "from PointClickCare" note; RA-owned fields have no lock and sync never writes them. There is no third state.
 
-Three mapping rules worth calling out. Enum translation (gender codes, payer types, ADT action types) goes through versioned maps: when PCC sends a code the map doesn't know, the record syncs with the field flagged for review rather than being dropped or defaulted; a payer type we can't classify is a billing question. Mapping config lives per org/facility, because PCC deployments differ, and changes are audit-logged with effective dates. And a field missing from a PCC payload is treated as not provided — the merge policy keeps the existing value (§4.6), so a partial PCC response can't blank out a chart.
+Three mapping rules worth calling out. Enum translation (gender codes, `payerType` codes, ADT action types) goes through versioned maps: when PCC sends a code the map doesn't know, the record syncs with the field flagged for review rather than being dropped or defaulted; a payor type we can't classify is a billing question. Mapping config lives per org/facility, because PCC deployments differ, and changes are audit-logged with effective dates. And a field missing from a PCC payload is treated as not provided — the merge policy keeps the existing value (§4.6), so a partial PCC response can't blank out a chart.
 
 **Why.** Most mapping documents describe the happy path and leave the edge behavior to whoever writes the code. Here the edges are specified up front, because what happens on unknown codes, missing fields and config drift decides whether therapists trust the synced data.
 
@@ -126,7 +128,7 @@ Three mapping rules worth calling out. Enum translation (gender codes, payer typ
 
 **Scenario.** The same person shows up twice: because a webhook was redelivered, because a therapist created a chart by hand before sync caught up, or because PCC itself has the resident under two ids.
 
-**Decision.** Three layers, one per cause.
+**Decision.** Three layers, one per cause. One scoping rule above all of them: matching always runs within a single facility (`orgUuid` + `facId`) — MRNs are facility-scoped, so candidate lists never cross facilities and a colliding MRN in another building can't link strangers.
 
 *Sync-born duplicates can't happen.* Records created by sync get deterministic ids from (`orgUuid`, `facId`, PCC id), so a redelivered event or a re-run sweep writes to the same record it wrote to last time (§3).
 
@@ -147,7 +149,7 @@ Three mapping rules worth calling out. Enum translation (gender codes, payer typ
 - A discharge, transfer or update arrives for an admission RehabAlpha has never seen → dispute (`admission.unattributedAdtRecord`). We don't fabricate an admission just to have somewhere to put the event.
 - A new admit arrives while another admission is still active — on this chart, or a manual one on a suspected duplicate chart → the attach goes through, but with a drift warning on the chart, because overlapping active admissions mean one of the systems is wrong about reality.
 
-A human resolves each dispute from a side-by-side view, PCC's version of the admission history against RehabAlpha's, and picks the canonical one.
+A human resolves each dispute from a side-by-side view, PCC's version of the admission history against RehabAlpha's, and picks the canonical one. When documented visits move between admissions, the affected billing periods are flagged for re-review; claims that were already submitted are never modified as a side effect.
 
 **Why.** Admission history is the spine that clinical documentation hangs on. A visible conflict costs a coordinator a few minutes; an invisible correction quietly moves notes onto the wrong record and surfaces months later, usually during an audit.
 
@@ -182,7 +184,7 @@ The same policy closes the subtler hole: a PCC payload that *omits* a field mean
 
 ### 4.7 Coverage changes mid-admission
 
-**Scenario.** From the brief: "a patient may have multiple payors, and their coverage may change during an admission." Betty comes in under Medicare Part A; when her Part A benefit days exhaust, her Managed Medicaid plan becomes primary. Covered services, treatment frequency, authorization requirements and documentation rules all just changed, mid-episode.
+**Scenario.** From the brief: "a patient may have multiple payors, and their coverage may change during an admission." Betty comes in under Medicare Part A; when her Part A benefit days exhaust, her Managed Medicaid plan becomes primary. Covered services, treatment frequency, authorization requirements and documentation rules all just changed, mid-admission.
 
 **Decision.** Two parts, one for the data and one for the humans.
 

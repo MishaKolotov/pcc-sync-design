@@ -19,21 +19,28 @@ export function reconcileAdmission(
     };
   }
 
-  const match = existing.find(a => a.pccAdmissionId === event.pccAdmissionId);
+  // Collect ALL records carrying this PCC admission id: with corrupted data one
+  // id can sit on two patients, and the outcome must not depend on array order.
+  const matches = existing.filter(a => a.pccAdmissionId === event.pccAdmissionId);
+  const foreign = matches.find(a => a.raPatientId !== linkedRaPatientId);
+  if (foreign) {
+    return {
+      action: 'dispute',
+      code: 'admission.patientMismatch',
+      warnings: [
+        `PCC admission ${event.pccAdmissionId} is attached to a different RehabAlpha patient (${foreign.raPatientId}) — not re-attaching automatically`,
+      ],
+    };
+  }
 
+  const match = matches[0];
   if (match) {
-    if (match.raPatientId !== linkedRaPatientId) {
-      return {
-        action: 'dispute',
-        code: 'admission.patientMismatch',
-        warnings: [
-          `PCC admission ${event.pccAdmissionId} is attached to a different RehabAlpha patient (${match.raPatientId}) — not re-attaching automatically`,
-        ],
-      };
-    }
     const warnings: string[] = [];
-    if (event.type === 'admit' && match.status === 'discharged') {
-      warnings.push('admit event for an already-discharged admission — possible out-of-order delivery');
+    if (matches.length > 1) {
+      warnings.push('more than one admission record carries this PCC admission id — data needs cleanup');
+    }
+    if ((event.type === 'admit' || event.type === 'readmit') && match.status === 'discharged') {
+      warnings.push('admit/readmit event for an already-discharged admission — possible out-of-order delivery or a readmission reusing the old id');
     }
     return { action: 'update', raAdmissionId: match.raAdmissionId, warnings };
   }
