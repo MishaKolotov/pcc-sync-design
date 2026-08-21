@@ -32,6 +32,11 @@ describe('mergeField', () => {
       .toEqual({ value: 'Dr. Smith', source: 'pcc', action: 'override-expired' });
   });
 
+  it('keeps the existing value when an override expires and the PCC payload omits the field', () => {
+    expect(mergeField(pccOwned, undefined, 'Dr. Chen', override, '2026-08-28T00:00:00Z'))
+      .toEqual({ value: 'Dr. Chen', source: 'ra', action: 'kept' });
+  });
+
   it('keeps the existing value when the PCC payload omits the field (absent ≠ cleared)', () => {
     expect(mergeField(pccOwned, undefined, 'Dr. Chen', undefined, NOW))
       .toEqual({ value: 'Dr. Chen', source: 'ra', action: 'kept' });

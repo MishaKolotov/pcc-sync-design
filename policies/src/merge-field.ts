@@ -19,6 +19,9 @@ export function mergeField(
 
   if (override) {
     if (now < override.expiresAt) return { value: override.value, source: 'override', action: 'override-held' };
+    // Expiry means PCC wins again — but only when PCC actually provides a value.
+    // An absent field stays "not provided" even here; it never clears the chart.
+    if (pccValue === undefined) return { value: raValue, source: 'ra', action: 'kept' };
     return { value: pccValue, source: 'pcc', action: 'override-expired' };
   }
 

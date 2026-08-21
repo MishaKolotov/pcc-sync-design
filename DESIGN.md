@@ -22,7 +22,7 @@ Every synced entity in RehabAlpha carries a `pccLink` block: the PCC identifiers
 
 The **Owner** column is the contract with the therapist. **PCC** means sync writes the field and the UI shows a lock icon next to it; **RA** means sync never touches it and the therapist edits it freely.
 
-Field names below follow PCC's public API conventions; the detailed EHR API reference sits behind the partner login, so exact names are to be confirmed against the PCC sandbox once credentials are issued.
+Field names below follow PCC's public API conventions; the detailed EHR API reference sits behind the partner login, so exact names are to be confirmed against the PCC sandbox once credentials are issued. The RehabAlpha-side names are assumptions of the same kind: without access to the live product, they mirror what a therapy EMR minimally needs. We've requested demo access to both systems to confirm the two sides of every table.
 
 ### Patients
 
@@ -47,7 +47,7 @@ Field names below follow PCC's public API conventions; the detailed EHR API refe
 | `dischargeDate` | `dischargedAt` | PCC | Absent means still admitted, not "cleared" — see merge policy (§4.6). |
 | `actionType` | ADT event type | PCC | admit / readmit / transfer / update / discharge — drives the lifecycle in §3. Leave of absence / bed hold (resident hospitalized, bed kept) arrives as a status update **within** the same admission, not a discharge: the therapy episode pauses and resumes, no new admission, no new chart. |
 | `unit` / `room` / `bed` | `location` | PCC | Display-only for therapists; changes arrive as transfer events. |
-| — | therapy episode, plan of care, scheduling | RA | RA-only. A PCC admission anchors a therapy episode; it doesn't define it. |
+| — | therapy episode, plan of care, scheduling | RA | RA-only. A PCC admission anchors a therapy episode; it doesn't define it. Episodes carry a discipline (PT / OT / SLP), and authorizations are typically issued per discipline. |
 
 ### Coverage
 
@@ -85,6 +85,8 @@ flowchart LR
 **Scheduled reconciliation backs up the webhooks.** A nightly census pull per facility plus a periodic delta sweep catches anything the event path missed: webhook outages, subscription gaps, entities PCC changed without firing an event. When the sweep finds drift between what RehabAlpha has and what PCC has, it goes through the same policy pipeline and review queue as live events instead of being silently patched. Two independent paths that disagree are a signal; hiding the disagreement discards it.
 
 **Idempotency is structural.** Sync-born records get deterministic ids derived from (`orgUuid`, `facId`, PCC entity id), and writes carry a content hash. Redelivering an event, re-running a sweep, or replaying a day of traffic after an incident is a no-op. This is also the first of three duplicate defenses (§4.3).
+
+**The design is storage-neutral, but maps directly onto the current stack.** Ingest is an HTTP Cloud Function that acks fast; the queue is Cloud Tasks, where named tasks give `messageId` dedupe out of the box; the worker is a second Cloud Function. Synced records, the review queue, `pccLink` blocks and the coverage timeline are Firestore collections, and the deterministic doc id (`{orgUuid}_{facId}_{pccId}` — `/` is invalid in Firestore ids, `_` is safe) makes every write an idempotent `set()`. The policy functions in `policies/` are pure and I/O-free, so they drop into Cloud Functions unchanged.
 
 **Failures are loud.** Retry with backoff, then dead-letter, then a line on the ops dashboard with the facility name on it. Nothing fails silently, because a silent sync failure looks exactly like "the patient isn't here yet" to a therapist, who will then re-enter the patient by hand and manufacture the very duplicate problem §4.3 exists to avoid.
 
@@ -126,7 +128,7 @@ Three mapping rules worth calling out. Enum translation (gender codes, payer typ
 
 *Sync-born duplicates can't happen.* Records created by sync get deterministic ids from (`orgUuid`, `facId`, PCC id), so a redelivered event or a re-run sweep writes to the same record it wrote to last time (§3).
 
-*Manually created duplicates are detected and never auto-merged.* When sync is about to create a chart, `matchIdentity` scores it against existing unlinked charts on name and birth date. At or above the 0.55 threshold, the pair goes to the review queue with human-readable reasons ("last name matches, date of birth matches"). The threshold only decides what reaches the queue; a merge always takes a human decision. A missed duplicate is an annoyance a coordinator fixes on Tuesday; a wrong merge puts one patient's clinical record into another patient's chart, and that's a patient-safety incident.
+*Manually created duplicates are detected and never auto-merged.* When sync is about to create a chart, `matchIdentity` scores it against existing charts on name and birth date — linked ones included, since a PCC-side merge or a readmission under a new id can target a chart that already has a confirmed link. At or above the 0.55 threshold, the pair goes to the review queue with human-readable reasons ("last name matches, date of birth matches"). The threshold only decides what reaches the queue; a merge always takes a human decision. A missed duplicate is an annoyance a coordinator fixes on Tuesday; a wrong merge puts one patient's clinical record into another patient's chart, and that's a patient-safety incident.
 
 *Duplicates inside PCC* (a patient merged on the PCC side, or a readmission under a new `patientId`) resolve through existing-link precedence: a confirmed link outranks every other signal, so the previously linked chart keeps its identity and the new PCC id lands in review instead of spawning a twin.
 
@@ -141,7 +143,7 @@ Three mapping rules worth calling out. Enum translation (gender codes, payer typ
 
 - The admission is attached to a *different* RA patient → dispute (`admission.patientMismatch`). Silently re-attaching would move an admission, and every therapy note hanging off it, between patients with no one watching.
 - A discharge, transfer or update arrives for an admission RehabAlpha has never seen → dispute (`admission.unattributedAdtRecord`). We don't fabricate an admission just to have somewhere to put the event.
-- A new admit arrives while another admission is still active → the attach goes through, but with a drift warning on the chart, because overlapping active admissions mean one of the systems is wrong about reality.
+- A new admit arrives while another admission is still active — on this chart, or a manual one on a suspected duplicate chart → the attach goes through, but with a drift warning on the chart, because overlapping active admissions mean one of the systems is wrong about reality.
 
 A human resolves each dispute from a side-by-side view, PCC's version of the admission history against RehabAlpha's, and picks the canonical one.
 
@@ -184,11 +186,12 @@ The same policy closes the subtler hole: a PCC payload that *omits* a field mean
 
 The data: coverage is the timeline from §2. A payer change appends a new row and closes the old one with its `effectiveThru` date; nothing is overwritten. Billing can always answer "who was the payer on the date of this treatment", including for corrections that arrive late: PCC sometimes backdates a coverage change, and the timeline absorbs a backdated row where a current-state model would silently rewrite the past.
 
-The humans: a payer change has to interrupt somebody. When the primary payer changes on a chart with an active admission, the therapists on that case see a banner: the payer changed as of *date*, authorization, treatment frequency and documentation requirements may have changed, review the plan. The banner is dismissible per user but recorded (who saw it and when), because "the payer changed and nobody adjusted the plan" is one of the most expensive silent failures in contract therapy: the treatment happens, then doesn't get reimbursed.
+The humans: a payer change has to interrupt somebody. When the primary payer changes on a chart with an active admission, the therapists on that case see a banner: the payer changed as of *date*, authorization, treatment frequency and documentation requirements may have changed, review the plan. The banner reaches every discipline with an active episode on the case — PT, OT and SLP usually hold separate authorizations, so one discipline's auth can die with the old payer while another's survives — and it links into the authorization workflow, which stays RA-owned (§2). The banner is dismissible per user but recorded (who saw it and when), because "the payer changed and nobody adjusted the plan" is one of the most expensive silent failures in contract therapy: the treatment happens, then doesn't get reimbursed.
 
 **Why.** A coverage change that only updates a field is technically synced and practically invisible. The sync's job is to make the *consequence* land on the person who has to act on it.
 
 **What the therapist sees:** the coverage timeline and payer-change banner on [`mockups/patient-chart.html`](mockups/patient-chart.html).
+**Proof:** none needed here by design — the timeline is an append-and-close storage rule (§2), not a branching decision, which is why it isn't one of the three policy functions in `policies/`.
 
 ## 5. Rollout & operations
 
@@ -208,3 +211,5 @@ The architectural decisions above are made. What's left are the questions where 
 2. **Census visibility.** Should a therapy company see PCC census data for facilities where it isn't yet contracted (useful for planning and sales), or is that scoped out for privacy and partnership-agreement reasons?
 3. **Override expiry defaults.** The pin offers 7/14/30 days (§4.5). Which default matches how quickly facilities actually correct their PCC records? This is a knob we'd rather set from the client's operational experience than from a guess.
 4. **Write-back to PCC.** Is a v2 that pushes therapist corrections back into PCC commercially interesting, or does the pin-plus-facility-fixes-PCC loop cover the real workflow? The answer changes the partnership conversation with PointClickCare, so it's worth deciding early even though it ships late.
+5. **Private / family pay.** When the patient or family pays out of pocket and PCC carries no insurance record for the stay, does PCC remain the source of truth for coverage, or does RehabAlpha own it in that case? The ownership model handles either answer; someone has to pick one.
+6. **Authorization on payer change.** When the primary payer changes mid-admission (§4.7), should scheduling block until a new authorization is entered for each affected discipline, or warn and allow? Blocking protects reimbursement; warning protects continuity of care.

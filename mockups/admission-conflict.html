@@ -23,11 +23,11 @@
     <span class="name">Betty Harmon</span>
     <span class="demo">DOB Mar 14, 1948 · MRN-0042</span>
     <span class="chip" style="background:var(--warn-bg);color:var(--warn-text);border-color:var(--warn-line)">
-      <span class="dot" style="background:var(--warn-text)"></span> Admission dispute open</span>
+      <span class="dot" style="background:var(--warn-text)"></span> Admission drift · needs review</span>
   </div>
 
-  <div class="banner-warn"><b>PCC admission #901 doesn't line up with this chart's history.</b>
-    Nothing has been changed — resolve below.</div>
+  <div class="banner-warn"><b>PCC admission #901 arrived with a drift warning:</b>
+    an active manual admission may describe the same stay. The manual record hasn't been touched — resolve below.</div>
 
   <div class="cols">
     <div class="card">
@@ -52,21 +52,20 @@
 
   <div class="card">
     <h2>What's wrong</h2>
-    <p style="margin:0 0 6px"><span class="badge badge-warn">⚠ Conflict</span>&nbsp;
-      <b>The PCC admission maps to a different RehabAlpha chart.</b></p>
-    <p class="muted small" style="margin:0">PCC admission #901 belongs to the linked chart for Betty Harmon (MRN-0042),
-      but a manually created admission — with therapy visits documented as recently as yesterday —
-      is still active on the hand-made chart "B. Harmon". Attaching #901 silently would leave two active
-      admissions for what is probably the same person, with clinical notes split across both.</p>
+    <p style="margin:0 0 6px"><span class="badge badge-warn">⚠ Drift</span>&nbsp;
+      <b>An active manual admission on a suspected duplicate chart overlaps this PCC admission.</b></p>
+    <p class="muted small" style="margin:0">Sync attached PCC admission #901 to Betty Harmon's linked chart (MRN-0042)
+      and flagged the overlap: a manually created admission — with therapy visits documented as recently as
+      yesterday — is still active on the hand-made chart "B. Harmon". Leaving both active would split clinical
+      notes across two records for what is probably the same person.</p>
   </div>
 
   <div class="card">
     <h2>Resolve</h2>
     <div class="choice">
-      <button class="btn">Attach to this chart</button>
-      <div class="why">Closes the manual admission and attaches PCC admission #901 here.
-        The visits already documented on it are preserved in this chart's history — nothing is deleted.
-        The hand-made chart "B. Harmon" goes to identity review to be merged or kept separate.</div>
+      <button class="btn">Same stay — merge records</button>
+      <div class="why">Closes the manual admission and folds its documented visits into this chart's history —
+        nothing is deleted. The hand-made chart "B. Harmon" goes to identity review.</div>
     </div>
     <div class="choice">
       <button class="btn-secondary">Keep separate &amp; flag facility</button>

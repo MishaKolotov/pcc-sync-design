@@ -46,9 +46,13 @@ export function reconcileAdmission(
     };
   }
 
-  // admit / readmit with a new PCC admission id → new RA admission
+  // admit / readmit with a new PCC admission id → new RA admission.
+  // Any other active admission in the provided set — on this chart, or a manual one
+  // on a suspected duplicate chart — is drift the therapist has to see.
   const warnings: string[] = [];
-  const hasActive = existing.some(a => a.raPatientId === linkedRaPatientId && a.status === 'active');
-  if (hasActive) warnings.push('patient already has an active admission — surfacing as drift for review');
+  const hasActive = existing.some(a => a.status === 'active');
+  if (hasActive) {
+    warnings.push('another active admission exists — possibly the same stay entered by hand; surfacing as drift for review');
+  }
   return { action: 'attach', raPatientId: linkedRaPatientId, warnings };
 }

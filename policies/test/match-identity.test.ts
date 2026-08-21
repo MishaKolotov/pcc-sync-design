@@ -48,6 +48,17 @@ describe('matchIdentity', () => {
     expect(d).toEqual({ kind: 'create' });
   });
 
+  it('sends a new PCC id whose MRN matches an already-linked chart to review (PCC-side merge / readmission)', () => {
+    const d = matchIdentity({ ...betty, patientId: 9999 }, [chart({ linkedPccPatientId: 4711, medicalRecordNumber: 'MRN-0042' })]);
+    if (d.kind !== 'review') throw new Error('expected review');
+    expect(d.candidates[0]?.reasons).toContain('MRN matches a chart already linked to a different PCC record');
+  });
+
+  it('sends a demographic twin of an already-linked chart to review instead of creating a duplicate', () => {
+    const d = matchIdentity({ ...betty, patientId: 9999, medicalRecordNumber: undefined }, [chart({ linkedPccPatientId: 4711 })]);
+    expect(d.kind).toBe('review');
+  });
+
   it('treats a weak partial (last name only) as below the review threshold', () => {
     const d = matchIdentity({ ...betty, medicalRecordNumber: undefined }, [chart({ firstName: 'Karen', birthDate: '1950-06-01' })]);
     expect(d).toEqual({ kind: 'create' });

@@ -47,6 +47,12 @@ describe('reconcileAdmission', () => {
     expect(r.warnings.length).toBeGreaterThan(0);
   });
 
+  it('surfaces drift when the active admission was entered by hand on a suspected duplicate chart', () => {
+    const r = reconcileAdmission(ev({ pccAdmissionId: 901 }), 'ra-1', [adm({ raPatientId: 'ra-manual', pccAdmissionId: undefined })]);
+    if (r.action !== 'attach') throw new Error('expected attach');
+    expect(r.warnings.length).toBeGreaterThan(0);
+  });
+
   it('warns about an admit event landing on an already-discharged admission (out-of-order delivery)', () => {
     const r = reconcileAdmission(ev({}), 'ra-1', [adm({ status: 'discharged' })]);
     if (r.action !== 'update') throw new Error('expected update');

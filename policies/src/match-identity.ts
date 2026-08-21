@@ -17,9 +17,24 @@ export function matchIdentity(pcc: PccPatientRef, candidates: RaPatientCandidate
   if (existing) return { kind: 'auto-link', raPatientId: existing.raPatientId, signal: 'existing-link' };
 
   if (pcc.medicalRecordNumber) {
-    const mrnMatches = candidates.filter(
-      c => !c.linkedPccPatientId && c.medicalRecordNumber === pcc.medicalRecordNumber,
-    );
+    const mrnMatches = candidates.filter(c => c.medicalRecordNumber === pcc.medicalRecordNumber);
+    // An MRN pointing at a chart that is already linked to a DIFFERENT PCC record
+    // is a PCC-side merge or a readmission under a new id — never auto-link,
+    // never create a twin chart; a human untangles it.
+    if (mrnMatches.some(c => c.linkedPccPatientId !== undefined)) {
+      return {
+        kind: 'review',
+        candidates: mrnMatches.map(c => ({
+          raPatientId: c.raPatientId,
+          score: 1,
+          reasons: [
+            c.linkedPccPatientId !== undefined
+              ? 'MRN matches a chart already linked to a different PCC record'
+              : 'MRN matches',
+          ],
+        })),
+      };
+    }
     const first = mrnMatches[0];
     if (mrnMatches.length === 1 && first) {
       return { kind: 'auto-link', raPatientId: first.raPatientId, signal: 'exact-mrn' };
@@ -37,8 +52,13 @@ export function matchIdentity(pcc: PccPatientRef, candidates: RaPatientCandidate
   }
 
   const scored = candidates
-    .filter(c => !c.linkedPccPatientId)
-    .map(c => scoreCandidate(pcc, c))
+    .map(c => {
+      const s = scoreCandidate(pcc, c);
+      if (c.linkedPccPatientId !== undefined) {
+        s.reasons.push('chart is already linked to a different PCC record');
+      }
+      return s;
+    })
     .filter(s => s.score >= REVIEW_THRESHOLD)
     .sort((a, b) => b.score - a.score);
 

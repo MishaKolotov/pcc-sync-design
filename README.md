@@ -19,5 +19,6 @@ Architecture challenge submission. Everything is readable in the browser in abou
    no emulators.
 
 Deliberately absent: production infrastructure. The brief asks for an architecture;
-sync plumbing (queues, retries, storage layout) is covered in DESIGN.md §3 at the depth
-a build team needs, and no deeper.
+sync plumbing — queues, retries, storage layout, and how it all maps onto the existing
+stack (Cloud Functions, Cloud Tasks, Firestore) — is covered in DESIGN.md §3 at the
+depth a build team needs, and no deeper.
