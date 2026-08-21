@@ -1,0 +1,27 @@
+import type { FieldDef, FieldOverride, IsoDateTime, MergeOutcome } from './types';
+
+/**
+ * Field-level merge policy. RA-owned fields are never touched by sync.
+ * PCC-owned fields normally take PCC's value, unless a therapist pinned a
+ * local override (stale PCC data) — the override holds until it expires,
+ * then PCC wins again. A PCC payload that omits a field means "not
+ * provided", never "cleared": we keep the existing value (fail-safe).
+ * Timestamps are ISO 8601 UTC, so string comparison is chronological.
+ */
+export function mergeField(
+  def: FieldDef,
+  pccValue: unknown,
+  raValue: unknown,
+  override: FieldOverride | undefined,
+  now: IsoDateTime,
+): MergeOutcome {
+  if (def.owner === 'ra') return { value: raValue, source: 'ra', action: 'kept' };
+
+  if (override) {
+    if (now < override.expiresAt) return { value: override.value, source: 'override', action: 'override-held' };
+    return { value: pccValue, source: 'pcc', action: 'override-expired' };
+  }
+
+  if (pccValue === undefined) return { value: raValue, source: 'ra', action: 'kept' };
+  return { value: pccValue, source: 'pcc', action: 'applied' };
+}
