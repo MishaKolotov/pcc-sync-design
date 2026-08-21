@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admission conflict — Review queue · RehabAlpha</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <span class="wordmark">Rehab<b>Alpha</b></span>
+    <span class="topbar-sep"></span>
+    <span class="facility">Ferncrest SNF</span>
+    <span class="topbar-title">Review queue · 1 of 3</span>
+  </div>
+</header>
+
+<div class="container">
+
+  <div class="patient-head">
+    <span class="name">Betty Harmon</span>
+    <span class="demo">DOB Mar 14, 1948 · MRN-0042</span>
+    <span class="chip" style="background:var(--warn-bg);color:var(--warn-text);border-color:var(--warn-line)">
+      <span class="dot" style="background:var(--warn-text)"></span> Admission dispute open</span>
+  </div>
+
+  <div class="banner-warn"><b>PCC admission #901 doesn't line up with this chart's history.</b>
+    Nothing has been changed — resolve below.</div>
+
+  <div class="cols">
+    <div class="card">
+      <div class="src-tag">PointClickCare says</div>
+      <dl class="kv">
+        <dt>Admission</dt><dd>#901</dd>
+        <dt>Patient</dt><dd>Betty Harmon</dd>
+        <dt>Admitted</dt><dd>Aug 20</dd>
+        <dt>Room</dt><dd>214B</dd>
+      </dl>
+    </div>
+    <div class="card">
+      <div class="src-tag">RehabAlpha has</div>
+      <dl class="kv">
+        <dt>Admission</dt><dd>#900</dd>
+        <dt>Attached to</dt><dd>chart "B. Harmon" <span class="muted">(created manually May 2026)</span></dd>
+        <dt>Status</dt><dd>still active</dd>
+        <dt>Last visit</dt><dd>documented Aug 19</dd>
+      </dl>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>What's wrong</h2>
+    <p style="margin:0 0 6px"><span class="badge badge-warn">⚠ Conflict</span>&nbsp;
+      <b>The PCC admission maps to a different RehabAlpha chart.</b></p>
+    <p class="muted small" style="margin:0">PCC admission #901 belongs to the linked chart for Betty Harmon (MRN-0042),
+      but a manually created admission #900 — with therapy visits documented as recently as yesterday —
+      is still active on the hand-made chart "B. Harmon". Attaching #901 silently would leave two active
+      admissions for what is probably the same person, with clinical notes split across both.</p>
+  </div>
+
+  <div class="card">
+    <h2>Resolve</h2>
+    <div class="choice">
+      <button class="btn">Attach to this chart</button>
+      <div class="why">Closes the manual admission #900 and attaches PCC admission #901 here.
+        The visits already documented on #900 are preserved in this chart's history — nothing is deleted.</div>
+    </div>
+    <div class="choice">
+      <button class="btn-secondary">Keep separate &amp; flag facility</button>
+      <div class="why">Asks the facility which record is right. Both admissions stay exactly as they are
+        until someone answers — sync changes nothing.</div>
+    </div>
+    <div class="choice">
+      <button class="btn-secondary">Send to review queue</button>
+      <div class="why">A supervisor decides. The chart stays as-is until then.</div>
+    </div>
+  </div>
+
+  <p class="footnote">Sync never re-attaches admissions silently — a wrong merge corrupts two patients'
+    clinical histories at once.</p>
+
+</div>
+
+</body>
+</html>

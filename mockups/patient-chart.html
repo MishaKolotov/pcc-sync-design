@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Betty Harmon — Patient chart · RehabAlpha</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <span class="wordmark">Rehab<b>Alpha</b></span>
+    <span class="topbar-sep"></span>
+    <span class="facility">Ferncrest SNF</span>
+    <span class="topbar-title">Patient chart</span>
+  </div>
+</header>
+
+<div class="container">
+
+  <div class="patient-head">
+    <span class="name">Betty Harmon</span>
+    <span class="demo">DOB Mar 14, 1948 · MRN-0042</span>
+    <span class="chip"><span class="dot"></span> Synced with PCC · 2 min ago</span>
+  </div>
+
+  <div class="card">
+    <h2>Demographics</h2>
+    <div class="field-row">
+      <span class="label">Name</span>
+      <span class="value">Betty Harmon</span>
+      <span class="badges"><span class="badge badge-pcc" title="This field is maintained in PointClickCare. To change it permanently, update PCC — or pin a temporary override here.">🔒 PCC</span></span>
+    </div>
+    <div class="field-row">
+      <span class="label">Date of birth</span>
+      <span class="value">Mar 14, 1948</span>
+      <span class="badges"><span class="badge badge-pcc" title="This field is maintained in PointClickCare. To change it permanently, update PCC — or pin a temporary override here.">🔒 PCC</span></span>
+    </div>
+    <div class="field-row">
+      <span class="label">Gender</span>
+      <span class="value">Female</span>
+      <span class="badges"><span class="badge badge-pcc" title="This field is maintained in PointClickCare. To change it permanently, update PCC — or pin a temporary override here.">🔒 PCC</span></span>
+    </div>
+    <div class="field-row">
+      <span class="label">Attending physician</span>
+      <span class="value">Dr. Chen</span>
+      <span class="badges">
+        <span class="badge badge-pcc" title="This field is maintained in PointClickCare. To change it permanently, update PCC — or pin a temporary override here.">🔒 PCC</span>
+        <span class="badge badge-pin">📌 Pinned by S.&nbsp;Ortiz · expires Aug 27</span>
+        <a class="small" href="override-flow.html">why?</a>
+      </span>
+    </div>
+    <div class="field-row">
+      <span class="label">Preferred name</span>
+      <span class="value editable">Bee</span>
+      <span class="badges"><span class="badge badge-ra">RehabAlpha</span> <a class="small" href="#">Edit</a></span>
+    </div>
+    <div class="field-row">
+      <span class="label">Precautions</span>
+      <span class="value editable">Fall risk · Weight-bearing as tolerated (L)</span>
+      <span class="badges"><span class="badge badge-ra">RehabAlpha</span> <a class="small" href="#">Edit</a></span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Coverage</h2>
+    <div class="banner-warn"><b>Payer changed on Aug 12.</b> Authorization, visit frequency and documentation
+      requirements may have changed — review before the next visit.</div>
+    <div style="overflow-x:auto">
+    <table class="table">
+      <thead>
+        <tr><th>Payer</th><th>Rank</th><th>Effective</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="who">AetnaCare HMO</span></td>
+          <td>Primary</td>
+          <td>Aug 12 → present</td>
+          <td><span class="badge badge-ok">Active</span></td>
+        </tr>
+        <tr>
+          <td class="muted">Medicare Part A</td>
+          <td class="muted">Primary</td>
+          <td class="muted">Jul 02 → Aug 12</td>
+          <td><span class="badge badge-pcc">Closed</span></td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Admissions</h2>
+    <div class="field-row">
+      <span class="label">Current</span>
+      <span class="value">Admitted Jul 02 · Ferncrest SNF · Room 214B</span>
+      <span class="badges"><span class="badge badge-ok">Active</span> <a class="small" href="#">view history</a></span>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>

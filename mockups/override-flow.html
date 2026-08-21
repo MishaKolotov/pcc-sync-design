@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pin a local override · RehabAlpha</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <span class="wordmark">Rehab<b>Alpha</b></span>
+    <span class="topbar-sep"></span>
+    <span class="facility">Ferncrest SNF</span>
+    <span class="topbar-title">Patient chart</span>
+  </div>
+</header>
+
+<!-- Chart context, dimmed behind the modal -->
+<div class="container" aria-hidden="true">
+  <div class="patient-head">
+    <span class="name">Betty Harmon</span>
+    <span class="demo">DOB Mar 14, 1948 · MRN-0042</span>
+    <span class="chip"><span class="dot"></span> Synced with PCC · 2 min ago</span>
+  </div>
+  <div class="card">
+    <h2>Demographics</h2>
+    <div class="field-row">
+      <span class="label">Name</span>
+      <span class="value">Betty Harmon</span>
+      <span class="badges"><span class="badge badge-pcc">🔒 PCC</span></span>
+    </div>
+    <div class="field-row">
+      <span class="label">Attending physician</span>
+      <span class="value">Dr. Howard</span>
+      <span class="badges"><span class="badge badge-pcc">🔒 PCC</span></span>
+    </div>
+    <div class="field-row">
+      <span class="label">Preferred name</span>
+      <span class="value editable">Bee</span>
+      <span class="badges"><span class="badge badge-ra">RehabAlpha</span></span>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <h2 id="modal-title">Pin a local override — Attending physician</h2>
+
+    <div class="compare">
+      <div class="box">
+        <div class="src">PCC value</div>
+        <div class="val">Dr. Howard <span class="muted" style="font-weight:400">(retired)</span></div>
+      </div>
+      <div class="box mine">
+        <div class="src">Your value</div>
+        <div class="val">Dr. Chen</div>
+      </div>
+    </div>
+
+    <label for="reason">Reason (required)</label>
+    <textarea id="reason" rows="3">Dr. Howard retired in July; PCC not updated yet. Confirmed with facility admin.</textarea>
+
+    <label for="expires">Expires</label>
+    <select id="expires">
+      <option>7 days</option>
+      <option selected>14 days</option>
+      <option>30 days</option>
+    </select>
+
+    <label class="check">
+      <input type="checkbox" checked>
+      <span>Notify facility to fix this in PointClickCare</span>
+    </label>
+
+    <p class="footnote" style="margin:6px 0 0">Until it expires, sync keeps your value and shows the pin to everyone.
+    When it expires, the PCC value wins again. Every pin is audited.</p>
+
+    <div class="actions">
+      <a class="btn" href="patient-chart.html">Pin override</a>
+      <a class="btn-secondary" href="patient-chart.html">Cancel</a>
+    </div>
+  </div>
+
+  <div class="side-card">
+    <div class="src-tag">Override audit — this chart</div>
+    <div style="overflow-x:auto">
+    <table class="table">
+      <tbody>
+        <tr>
+          <td class="who" style="white-space:nowrap">S. Ortiz, PT</td>
+          <td class="muted small" style="white-space:nowrap">Aug 13 · 2:41 PM</td>
+          <td class="small">Pinned <b>Room 214B</b> over PCC value "212A" for 7 days — "moved after the flood repair, PCC lagging". Expired Aug 20; PCC had been fixed, values converged.</td>
+        </tr>
+        <tr>
+          <td class="who" style="white-space:nowrap">M. Reyes, OT</td>
+          <td class="muted small" style="white-space:nowrap">Jul 28 · 9:05 AM</td>
+          <td class="small">Pinned <b>code status DNR</b> over stale PCC value for 14 days — "confirmed with DON". Facility fixed PCC on Jul 30.</td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
