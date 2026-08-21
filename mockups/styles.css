@@ -1,0 +1,178 @@
+/* PCC → RehabAlpha sync — shared mockup styles. Light clinical theme, system fonts, no externals. */
+:root {
+  --bg: #f7f8fa; --surface: #fff; --text: #1a2233; --muted: #5b6577;
+  --accent: #2457d6; --accent-hover: #1c46b0; --accent-soft: #e9effc;
+  --warn-bg: #fef3cd; --warn-text: #7a5b00; --warn-line: #ecd98f;
+  --ok: #1a7f4e; --ok-soft: #e3f2ea;
+  --line: #e3e7ee;
+  --shadow: 0 1px 2px rgba(26,34,51,.05), 0 4px 16px rgba(26,34,51,.06);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1 { font-size: 21px; margin: 26px 0 4px; letter-spacing: -.01em; }
+h2 { font-size: 15px; margin: 0 0 12px; }
+.container { max-width: 1100px; margin: 0 auto; padding: 0 28px 56px; }
+.sub { color: var(--muted); font-size: 13.5px; margin: 0 0 20px; }
+.muted { color: var(--muted); }
+.small { font-size: 12.5px; }
+
+/* Topbar */
+.topbar { background: var(--surface); border-bottom: 1px solid var(--line); }
+.topbar-inner { max-width: 1100px; margin: 0 auto; padding: 13px 28px;
+  display: flex; align-items: center; gap: 12px; }
+.wordmark { font-weight: 700; font-size: 16px; letter-spacing: -.02em; }
+.wordmark b { color: var(--accent); font-weight: 700; }
+.topbar-sep { width: 1px; height: 18px; background: var(--line); }
+.facility { color: var(--muted); font-size: 13.5px; }
+.topbar-title { margin-left: auto; font-size: 13px; font-weight: 600; color: var(--muted); }
+
+/* Cards */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: var(--shadow); padding: 18px 20px; margin-bottom: 18px; }
+.card > h2 { padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+
+/* Badges */
+.badge { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+  font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px; line-height: 1.6; }
+.badge-pcc { background: #eef1f6; color: #47536b; border: 1px solid #dde3ec; cursor: help; }
+.badge-ra { background: var(--ok-soft); color: var(--ok); border: 1px solid #c8e5d5; }
+.badge-pin { background: #fdf0da; color: #8a5a12; border: 1px solid #f0dcb4; }
+.badge-warn { background: var(--warn-bg); color: var(--warn-text); border: 1px solid var(--warn-line); }
+.badge-ok { background: var(--ok-soft); color: var(--ok); border: 1px solid #c8e5d5; }
+
+/* Tables */
+.table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.table th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .06em;
+  color: var(--muted); font-weight: 600; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.table td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.table tbody tr:nth-child(even) { background: #fafbfd; }
+.table tbody tr:last-child td { border-bottom: 0; }
+.table .who { font-weight: 600; }
+.table .meta { color: var(--muted); font-size: 12.5px; margin-top: 1px; }
+tr.resolved td { background: var(--ok-soft) !important; color: var(--muted); }
+.resolved-note { color: var(--ok); font-weight: 600; font-size: 13px; }
+
+/* Stepper */
+.steps { display: flex; align-items: center; gap: 8px; margin: 22px 0 6px; flex-wrap: wrap; }
+.step { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+.step .n { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center;
+  justify-content: center; font-size: 12px; border: 1.5px solid var(--line);
+  color: var(--muted); background: var(--surface); }
+.step.done .n { background: var(--ok); border-color: var(--ok); color: #fff; }
+.step.done { color: var(--ok); }
+.step.current .n { background: var(--accent); border-color: var(--accent); color: #fff; }
+.step.current { color: var(--accent); }
+.step.todo { color: var(--muted); font-weight: 500; }
+.steps .bar { flex: 1; min-width: 24px; height: 1.5px; background: var(--line); }
+
+/* Summary tiles */
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 18px 0; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: var(--shadow); padding: 14px 16px; }
+.tile .num { font-size: 26px; font-weight: 700; letter-spacing: -.02em; }
+.tile .lbl { color: var(--muted); font-size: 12.5px; margin-top: 2px; line-height: 1.4; }
+.tile.attn { border-color: var(--warn-line); background: #fffdf4; }
+.tile.attn .num { color: var(--warn-text); }
+
+/* Buttons */
+.btn, .btn-secondary, .btn-ghost { display: inline-block; font: 600 13px/1 inherit; font-family: inherit;
+  padding: 8px 14px; border-radius: 7px; cursor: pointer; border: 1px solid transparent;
+  transition: background .15s, border-color .15s; text-decoration: none; }
+.btn { background: var(--accent); color: #fff; }
+.btn:hover { background: var(--accent-hover); text-decoration: none; }
+.btn-secondary { background: var(--surface); color: var(--text); border-color: #c9d1de; }
+.btn-secondary:hover { border-color: var(--muted); background: #fafbfd; text-decoration: none; }
+.btn-ghost { background: transparent; color: var(--accent); padding: 8px 8px; }
+.btn-ghost:hover { background: var(--accent-soft); text-decoration: none; }
+.btn-sm { padding: 5px 10px; font-size: 12px; }
+
+/* Warning banner */
+.banner-warn { background: var(--warn-bg); color: var(--warn-text); border: 1px solid var(--warn-line);
+  border-radius: 8px; padding: 11px 14px; font-size: 13.5px; line-height: 1.5; margin-bottom: 14px; }
+.banner-warn b { font-weight: 700; }
+
+/* Field rows */
+.field-row { display: grid; grid-template-columns: 190px 1fr auto; gap: 8px 16px;
+  align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.field-row:last-child { border-bottom: 0; }
+.field-row .label { color: var(--muted); font-size: 13px; }
+.field-row .value { font-size: 14.5px; }
+.field-row .value.editable { border-bottom: 1px dashed #b6c2d6; cursor: text; padding-bottom: 1px; }
+.field-row .badges { display: flex; gap: 6px; align-items: center; justify-self: end; flex-wrap: wrap; }
+
+/* Status chip */
+.chip { display: inline-flex; align-items: center; gap: 7px; background: var(--ok-soft);
+  color: var(--ok); border: 1px solid #c8e5d5; border-radius: 999px;
+  padding: 4px 12px; font-size: 12.5px; font-weight: 600; }
+.chip .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+
+/* Patient header */
+.patient-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin: 24px 0 18px; }
+.patient-head .name { font-size: 22px; font-weight: 700; letter-spacing: -.01em; }
+.patient-head .demo { color: var(--muted); font-size: 13.5px; }
+.patient-head .chip { margin-left: auto; align-self: center; }
+
+/* Modal */
+.modal-overlay { position: fixed; inset: 0; background: rgba(26,34,51,.48); overflow-y: auto;
+  display: flex; flex-direction: column; align-items: center; padding: 48px 16px; gap: 14px; z-index: 10; }
+.modal { background: var(--surface); border-radius: 12px; width: min(600px, 100%);
+  box-shadow: 0 12px 40px rgba(26,34,51,.28); padding: 22px 24px; }
+.modal h2 { font-size: 16px; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+.modal .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
+.modal .compare .box { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.modal .compare .box.mine { border-color: var(--accent); background: var(--accent-soft); }
+.modal .compare .src { font-size: 11px; text-transform: uppercase; letter-spacing: .06em;
+  color: var(--muted); font-weight: 600; margin-bottom: 3px; }
+.modal .compare .val { font-weight: 600; font-size: 14.5px; }
+.modal label { display: block; font-size: 12.5px; font-weight: 600; color: var(--muted); margin: 12px 0 4px; }
+.modal textarea, .modal select { width: 100%; font: 13.5px/1.5 inherit; font-family: inherit;
+  color: var(--text); border: 1px solid #c9d1de; border-radius: 7px; padding: 8px 10px;
+  background: var(--surface); }
+.modal .check { display: flex; gap: 8px; align-items: flex-start; margin: 14px 0;
+  font-size: 13.5px; color: var(--text); font-weight: 400; }
+.modal .actions { display: flex; gap: 10px; margin-top: 16px; }
+.side-card { background: var(--surface); border-radius: 10px; width: min(600px, 100%);
+  box-shadow: 0 8px 28px rgba(26,34,51,.22); padding: 14px 20px; }
+
+/* Two-column compare (admission conflict) */
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+.cols .card { margin-bottom: 0; }
+.src-tag { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; font-weight: 700;
+  color: var(--muted); margin-bottom: 10px; }
+.kv { display: grid; grid-template-columns: 130px 1fr; gap: 6px 12px; font-size: 13.5px; }
+.kv dt { color: var(--muted); margin: 0; }
+.kv dd { margin: 0; font-weight: 500; }
+
+/* Choice blocks (conflict actions) */
+.choice { display: grid; grid-template-columns: 210px 1fr; gap: 14px; align-items: start;
+  padding: 12px 0; border-bottom: 1px solid var(--line); }
+.choice:last-child { border-bottom: 0; }
+.choice .btn, .choice .btn-secondary { width: 100%; text-align: center; }
+.choice .why { color: var(--muted); font-size: 13px; padding-top: 6px; }
+
+/* Toggle + notes */
+.toggle-row { display: flex; align-items: center; gap: 10px; font-size: 13.5px; font-weight: 600; }
+.toggle-row input { width: 16px; height: 16px; accent-color: var(--accent); }
+.footnote { color: var(--muted); font-size: 13px; border-left: 3px solid var(--line);
+  padding: 4px 0 4px 14px; margin: 20px 0; line-height: 1.55; }
+
+/* Index hub */
+.link-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 20px 0; }
+.link-cards a.card { display: block; margin: 0; color: var(--text); }
+.link-cards a.card:hover { border-color: var(--accent); text-decoration: none; }
+.link-cards .t { font-weight: 700; color: var(--accent); margin-bottom: 4px; }
+.link-cards .d { color: var(--muted); font-size: 13.5px; }
+
+@media (max-width: 760px) {
+  .container, .topbar-inner { padding-left: 16px; padding-right: 16px; }
+  .tiles, .cols, .link-cards, .modal .compare { grid-template-columns: 1fr 1fr; }
+  .cols, .link-cards { grid-template-columns: 1fr; }
+  .field-row { grid-template-columns: 1fr; gap: 2px; }
+  .field-row .badges { justify-self: start; }
+  .choice { grid-template-columns: 1fr; gap: 6px; }
+  .patient-head .chip { margin-left: 0; }
+}

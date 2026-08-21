@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PCC Sync setup — Preview matches · RehabAlpha</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <span class="wordmark">Rehab<b>Alpha</b></span>
+    <span class="topbar-sep"></span>
+    <span class="facility">Ferncrest SNF</span>
+    <span class="topbar-title">PCC Sync setup</span>
+  </div>
+</header>
+
+<div class="container">
+
+  <div class="steps">
+    <div class="step done"><span class="n">✓</span> Connect</div>
+    <div class="bar"></div>
+    <div class="step current"><span class="n">2</span> Preview matches</div>
+    <div class="bar"></div>
+    <div class="step todo"><span class="n">3</span> Review queue</div>
+    <div class="bar"></div>
+    <div class="step todo"><span class="n">4</span> Go live</div>
+  </div>
+
+  <h1>Preview matches</h1>
+  <p class="sub">We compared the PointClickCare census against your existing RehabAlpha charts. Nothing has been written yet.</p>
+
+  <div class="tiles">
+    <div class="tile"><div class="num">214</div><div class="lbl">PCC residents</div></div>
+    <div class="tile"><div class="num">41</div><div class="lbl">existing RehabAlpha charts</div></div>
+    <div class="tile"><div class="num">32</div><div class="lbl">auto-linked (existing link or exact MRN)</div></div>
+    <div class="tile attn"><div class="num" id="review-count">9</div><div class="lbl">need your review</div></div>
+  </div>
+
+  <div class="card">
+    <label class="toggle-row">
+      <input type="checkbox" checked>
+      Dry-run mode — report changes without writing
+    </label>
+  </div>
+
+  <div class="card">
+    <h2>Needs your review <span class="muted small" style="font-weight:400">· showing 6 of 9</span></h2>
+    <div style="overflow-x:auto">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>PCC patient</th>
+          <th>Best RehabAlpha candidate</th>
+          <th>Confidence</th>
+          <th>Why we think it's a match</th>
+          <th style="width:200px">Your call</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><div class="who">Margaret Kowalski</div><div class="meta">DOB Feb 3, 1941 · MRN-0117</div></td>
+          <td><div class="who">Margaret Kowalski</div><div class="meta">DOB Feb 3, 1941 · last activity Aug 18</div></td>
+          <td><span class="badge badge-ok">High · 0.8</span></td>
+          <td class="small muted">last name + DOB match; chart has no MRN on file</td>
+          <td class="actions">
+            <button class="btn btn-sm resolve" data-done="Linked">Confirm link</button>
+            <button class="btn-secondary btn-sm resolve" data-done="Kept separate">Not the same person</button>
+            <button class="btn-ghost btn-sm resolve" data-done="New chart created">Create new chart</button>
+          </td>
+        </tr>
+        <tr>
+          <td><div class="who">Walter Griggs</div><div class="meta">DOB Sep 9, 1937 · MRN-0203</div></td>
+          <td><div class="who">Walt Griggs</div><div class="meta">DOB Sep 9, 1937 · last activity Aug 20</div></td>
+          <td><span class="badge badge-ok">High · 0.8</span></td>
+          <td class="small muted">last name + DOB match; first-name variant</td>
+          <td class="actions">
+            <button class="btn btn-sm resolve" data-done="Linked">Confirm link</button>
+            <button class="btn-secondary btn-sm resolve" data-done="Kept separate">Not the same person</button>
+            <button class="btn-ghost btn-sm resolve" data-done="New chart created">Create new chart</button>
+          </td>
+        </tr>
+        <tr>
+          <td><div class="who">Eleanor Vance</div><div class="meta">DOB Apr 2, 1946 · MRN-0058</div></td>
+          <td><div class="who">E. Vance — and — Eleanor Vance</div><div class="meta">two charts · last activity Aug 11 / Jul 30</div></td>
+          <td><span class="badge badge-warn">⚠ MRN matches two charts</span></td>
+          <td class="small muted">MRN-0058 is on both charts — sync won't guess which one is her</td>
+          <td class="actions">
+            <button class="btn btn-sm resolve" data-done="Linked">Confirm link</button>
+            <button class="btn-secondary btn-sm resolve" data-done="Kept separate">Not the same person</button>
+            <button class="btn-ghost btn-sm resolve" data-done="New chart created">Create new chart</button>
+          </td>
+        </tr>
+        <tr>
+          <td><div class="who">Dorothy Whitfield</div><div class="meta">DOB Jun 21, 1944 · MRN-0166</div></td>
+          <td><div class="who">D. Whitfield</div><div class="meta">DOB Jun 21, 1944 · last activity Jun 02</div></td>
+          <td><span class="badge badge-warn">Medium · 0.6</span></td>
+          <td class="small muted">last name + DOB match; first name abbreviated</td>
+          <td class="actions">
+            <button class="btn btn-sm resolve" data-done="Linked">Confirm link</button>
+            <button class="btn-secondary btn-sm resolve" data-done="Kept separate">Not the same person</button>
+            <button class="btn-ghost btn-sm resolve" data-done="New chart created">Create new chart</button>
+          </td>
+        </tr>
+        <tr>
+          <td><div class="who">Harold Nakamura</div><div class="meta">DOB Jan 12, 1939 · MRN-0079</div></td>
+          <td><div class="who">Harold Nakamura</div><div class="meta">DOB Jan 21, 1939 · last activity Aug 19</div></td>
+          <td><span class="badge badge-warn">Medium · 0.6</span></td>
+          <td class="small muted">exact name match; DOB differs — possible day/month transposition</td>
+          <td class="actions">
+            <button class="btn btn-sm resolve" data-done="Linked">Confirm link</button>
+            <button class="btn-secondary btn-sm resolve" data-done="Kept separate">Not the same person</button>
+            <button class="btn-ghost btn-sm resolve" data-done="New chart created">Create new chart</button>
+          </td>
+        </tr>
+        <tr>
+          <td><div class="who">Rosa Delgado</div><div class="meta">DOB Nov 30, 1950 · MRN-0141</div></td>
+          <td><div class="who">Rosa Delgado-Marin</div><div class="meta">DOB Nov 30, 1950 · last activity Aug 06</div></td>
+          <td><span class="badge badge-warn">Medium · 0.6</span></td>
+          <td class="small muted">DOB match; last name partially matches (hyphenated)</td>
+          <td class="actions">
+            <button class="btn btn-sm resolve" data-done="Linked">Confirm link</button>
+            <button class="btn-secondary btn-sm resolve" data-done="Kept separate">Not the same person</button>
+            <button class="btn-ghost btn-sm resolve" data-done="New chart created">Create new chart</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  <p class="footnote">No records are merged automatically. Charts you haven't reviewed stay untouched.
+  You can run sync in dry-run mode first — it reports what it would do without writing anything.</p>
+
+</div>
+
+<script>
+  const counter = document.getElementById('review-count');
+  document.querySelectorAll('.resolve').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      const row = btn.closest('tr');
+      if (row.classList.contains('resolved')) return;
+      row.classList.add('resolved');
+      row.querySelector('.actions').innerHTML =
+        '<span class="resolved-note">✓ ' + btn.dataset.done + '</span>';
+      counter.textContent = Math.max(0, Number(counter.textContent) - 1);
+    });
+  });
+</script>
+
+</body>
+</html>
