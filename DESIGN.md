@@ -95,7 +95,7 @@ The client's feedback on previous designs listed six concrete situations. They m
 
 ### 4.1 The facility already has data in RehabAlpha
 
-**Scenario.** Ferncrest SNF signs the sync agreement. Its therapists have 140 patient charts in RehabAlpha, entered by hand over two years. PCC has 168 current residents. Some are the same people under slightly different names; some exist only on one side.
+**Scenario.** Ferncrest SNF signs the sync agreement. Its therapists have 41 patient charts in RehabAlpha, entered by hand over two years. PCC has 214 current residents. Some are the same people under slightly different names; some exist only on one side.
 
 **Decision.** Activation is a wizard, not a switch. Turning sync on starts a supervised matching session: the wizard pulls the PCC census, runs every resident through `matchIdentity` against the existing RA charts, and shows the result as three buckets: auto-linked, needs review, new chart. Auto-linking happens only on authoritative signals: a previously confirmed link, or a unique exact MRN match. Everything fuzzy (same last name and birth date, similar names) lands in a review queue where a coordinator resolves each pair with three buttons: *same person* (link), *not the same person* (keep separate, never ask again), *create new chart*. The facility goes live only when the queue hits zero. Until then, existing charts are untouched and nothing merges automatically. A dry-run mode produces the full report of every link, every conflict and every would-be write before sync writes a single row.
 
