@@ -15,8 +15,16 @@ export interface PccPatientRef {
 
 export interface RaPatientCandidate {
   raPatientId: string;
+  /** Facility scoping — MRNs and PCC patient ids are only unique within
+   * (orgUuid, facId); the policy filters out candidates from any other
+   * facility rather than trusting the caller's query. */
+  orgUuid: string;
+  facId: number;
   /** Set when this RA chart was previously linked to a PCC identity. */
   linkedPccPatientId?: number;
+  /** PCC patient ids a human has marked "not the same person" for this chart.
+   * Remembered so the nightly sweep doesn't re-enqueue rejected pairs. */
+  rejectedPccPatientIds?: number[];
   medicalRecordNumber?: string;
   firstName: string;
   lastName: string;
@@ -53,7 +61,11 @@ export type MergeOutcome =
   | { value: unknown; source: 'pcc'; action: 'applied' }
   | { value: unknown; source: 'ra'; action: 'kept' }
   | { value: unknown; source: 'override'; action: 'override-held' }
-  | { value: unknown; source: 'pcc'; action: 'override-expired' };
+  | { value: unknown; source: 'pcc'; action: 'override-expired' }
+  /** Pin expired while PCC no longer provides the field: the pinned value
+   * stays, flagged — so the badge and expiry notification survive instead of
+   * the correction quietly becoming an ordinary chart value. */
+  | { value: unknown; source: 'ra'; action: 'override-expired-unresolved' };
 
 // ---------------- Admission reconciliation ----------------
 

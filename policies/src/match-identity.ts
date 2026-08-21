@@ -10,95 +10,110 @@ const normalize = (s: string | undefined): string => {
   return latin || base.trim();
 };
 
-const PLACEHOLDER_MRNS = new Set(['', 'N/A', 'NA', 'NONE', 'UNKNOWN', 'PENDING', '0', '-', '--']);
-
 /**
- * MRNs arrive dirty. Trim + uppercase, then reject placeholder values and
- * implausible strings: a shared placeholder ('N/A' on both sides) must never
- * auto-link two different people. Invalid MRN → undefined, and the patient
- * falls through to demographic scoring as if no MRN was provided.
+ * MRNs arrive dirty. Trim + uppercase, then reject values that cannot identify
+ * one person: too short, no digit, a single repeated character ('000000',
+ * 'XXXXXX'), or digits that are all zeros — the common "no MRN yet"
+ * placeholders. A shared placeholder must never auto-link two different
+ * people. Invalid MRN → undefined, and the patient falls through to
+ * demographic scoring as if no MRN was provided.
  */
 const validMrn = (raw: string | undefined): string | undefined => {
   if (!raw) return undefined;
   const mrn = raw.trim().toUpperCase();
-  if (PLACEHOLDER_MRNS.has(mrn)) return undefined;
   if (mrn.length < 3 || !/\d/.test(mrn)) return undefined;
+  if (/^(.)\1+$/.test(mrn)) return undefined;
+  if (!/[1-9]/.test(mrn.replace(/[^0-9]/g, ''))) return undefined;
   return mrn;
 };
+
+// `!= null` on purpose: a runtime null (the natural DB/JSON encoding of
+// "not linked") must not read as "linked to another record".
+const isLinked = (c: RaPatientCandidate): boolean => c.linkedPccPatientId != null;
+
+const isRejected = (pcc: PccPatientRef, c: RaPatientCandidate): boolean =>
+  (c.rejectedPccPatientIds ?? []).includes(pcc.patientId);
+
+const review = (candidates: ScoredCandidate[]): MatchDecision => ({ kind: 'review', candidates });
+
+const mrnReview = (
+  matches: RaPatientCandidate[],
+  reasonFor: (c: RaPatientCandidate) => string,
+): MatchDecision =>
+  review(matches.map(c => ({ raPatientId: c.raPatientId, score: 1, reasons: [reasonFor(c)] })));
 
 /**
  * Decide how an incoming PCC patient maps onto existing RehabAlpha charts.
  * Fuzzy similarity NEVER auto-links: linking two different people merges
  * clinical records, which is a patient-safety incident. Only authoritative
- * signals (a previously confirmed link, or a unique exact MRN) auto-link;
- * everything else goes to the human review queue.
+ * signals (a previously confirmed link, or a unique, conflict-free exact MRN)
+ * auto-link; everything else goes to the human review queue.
  *
- * Candidates MUST all come from the same facility (orgUuid + facId): MRNs are
- * facility-scoped, and cross-facility candidate lists would let a colliding
- * MRN from another building auto-link strangers.
+ * Facility scoping is enforced here, not assumed: MRNs and PCC patient ids
+ * are only unique within (orgUuid, facId), so candidates from any other
+ * facility are ignored outright.
  */
 export function matchIdentity(pcc: PccPatientRef, candidates: RaPatientCandidate[]): MatchDecision {
-  const existing = candidates.find(c => c.linkedPccPatientId === pcc.patientId);
-  if (existing) return { kind: 'auto-link', raPatientId: existing.raPatientId, signal: 'existing-link' };
+  const local = candidates.filter(c => c.orgUuid === pcc.orgUuid && c.facId === pcc.facId);
+
+  // Existing links: collect ALL of them. If corruption left two charts linked
+  // to the same PCC record, auto-linking either one scatters data across both
+  // depending on array order — one link auto-links, more than one disputes.
+  const linkedToThis = local.filter(c => c.linkedPccPatientId === pcc.patientId);
+  const onlyLink = linkedToThis[0];
+  if (linkedToThis.length === 1 && onlyLink) {
+    return { kind: 'auto-link', raPatientId: onlyLink.raPatientId, signal: 'existing-link' };
+  }
+  if (linkedToThis.length > 1) {
+    return mrnReview(linkedToThis, () => 'more than one chart is linked to this PCC record — data needs cleanup');
+  }
 
   const pccMrn = validMrn(pcc.medicalRecordNumber);
   if (pccMrn) {
-    const mrnMatches = candidates.filter(c => validMrn(c.medicalRecordNumber) === pccMrn);
-    // An MRN pointing at a chart that is already linked to a DIFFERENT PCC record
-    // is a PCC-side merge or a readmission under a new id — never auto-link,
-    // never create a twin chart; a human untangles it.
-    if (mrnMatches.some(c => c.linkedPccPatientId !== undefined)) {
-      return {
-        kind: 'review',
-        candidates: mrnMatches.map(c => ({
-          raPatientId: c.raPatientId,
-          score: 1,
-          reasons: [
-            c.linkedPccPatientId !== undefined
-              ? 'MRN matches a chart already linked to a different PCC record'
-              : 'MRN matches',
-          ],
-        })),
-      };
-    }
-    const first = mrnMatches[0];
-    if (mrnMatches.length === 1 && first) {
-      return { kind: 'auto-link', raPatientId: first.raPatientId, signal: 'exact-mrn' };
-    }
-    if (mrnMatches.length > 1) {
-      return {
-        kind: 'review',
-        candidates: mrnMatches.map(c => ({
-          raPatientId: c.raPatientId,
-          score: 1,
-          reasons: ['MRN matches more than one existing chart'],
-        })),
-      };
+    const mrnMatches = local.filter(c => validMrn(c.medicalRecordNumber) === pccMrn);
+    if (mrnMatches.length > 0) {
+      // Auto-link needs exactly one match that is unlinked, not previously
+      // rejected by a human, and free of demographic conflicts. Every other
+      // MRN situation goes to review with a per-chart reason — never a guess.
+      const only = mrnMatches.length === 1 ? mrnMatches[0] : undefined;
+      const dobConflict = Boolean(only?.birthDate && pcc.birthDate && only.birthDate !== pcc.birthDate);
+      if (only && !isLinked(only) && !isRejected(pcc, only) && !dobConflict) {
+        return { kind: 'auto-link', raPatientId: only.raPatientId, signal: 'exact-mrn' };
+      }
+      return mrnReview(mrnMatches, c => {
+        if (isLinked(c)) return 'MRN matches a chart already linked to a different PCC record';
+        if (isRejected(pcc, c)) return 'MRN matches a chart previously marked as a different person';
+        if (mrnMatches.length > 1) return 'MRN matches more than one existing chart';
+        return 'MRN matches, but date of birth differs';
+      });
     }
   }
 
-  const scored = candidates
+  const scored = local
+    .filter(c => !isRejected(pcc, c)) // "not the same person" is remembered
     .map(c => {
       const s = scoreCandidate(pcc, c);
-      if (c.linkedPccPatientId !== undefined) {
-        s.reasons.push('chart is already linked to a different PCC record');
-      }
+      if (isLinked(c)) s.reasons.push('chart is already linked to a different PCC record');
       return s;
     })
     .filter(s => s.score >= REVIEW_THRESHOLD)
     .sort((a, b) => b.score - a.score);
 
-  return scored.length > 0 ? { kind: 'review', candidates: scored } : { kind: 'create' };
+  return scored.length > 0 ? review(scored) : { kind: 'create' };
 }
 
 function scoreCandidate(pcc: PccPatientRef, c: RaPatientCandidate): ScoredCandidate {
   let score = 0;
   const reasons: string[] = [];
   const pccFirst = normalize(pcc.firstName);
+  const pccLast = normalize(pcc.lastName);
   const cFirst = normalize(c.firstName);
+  const cLast = normalize(c.lastName);
 
-  if (normalize(c.lastName) === normalize(pcc.lastName) && normalize(pcc.lastName) !== '') {
+  if (pccLast && cLast === pccLast) {
     score += 0.4; reasons.push('last name matches');
+  } else if (pccLast && cLast) {
+    reasons.push('last name differs');
   }
   if (pccFirst && cFirst && cFirst === pccFirst) {
     score += 0.2; reasons.push('first name matches');
@@ -107,6 +122,11 @@ function scoreCandidate(pcc: PccPatientRef, c: RaPatientCandidate): ScoredCandid
   }
   if (pcc.birthDate && c.birthDate === pcc.birthDate) {
     score += 0.4; reasons.push('date of birth matches');
+  } else if (pcc.birthDate && c.birthDate) {
+    reasons.push('date of birth differs');
+  }
+  if (!validMrn(c.medicalRecordNumber)) {
+    reasons.push('chart has no MRN on file');
   }
 
   return { raPatientId: c.raPatientId, score: Math.min(1, Number(score.toFixed(2))), reasons };

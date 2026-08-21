@@ -32,9 +32,20 @@ describe('mergeField', () => {
       .toEqual({ value: 'Dr. Smith', source: 'pcc', action: 'override-expired' });
   });
 
-  it('keeps the existing value when an override expires and the PCC payload omits the field', () => {
+  it('flags an expired override as unresolved when the PCC payload omits the field', () => {
     expect(mergeField(pccOwned, undefined, 'Dr. Chen', override, '2026-08-28T00:00:00Z'))
+      .toEqual({ value: 'Dr. Chen', source: 'ra', action: 'override-expired-unresolved' });
+  });
+
+  it('treats an explicit empty string from PCC as not provided (quiet payloads never clear)', () => {
+    expect(mergeField(pccOwned, '', 'Dr. Chen', undefined, NOW))
       .toEqual({ value: 'Dr. Chen', source: 'ra', action: 'kept' });
+  });
+
+  it('fails safe on a corrupted expiry timestamp: the pin keeps holding', () => {
+    const corrupted = { ...override, expiresAt: 'not-a-date' };
+    expect(mergeField(pccOwned, 'Dr. Retired', 'Dr. Chen', corrupted, NOW))
+      .toEqual({ value: 'Dr. Chen', source: 'override', action: 'override-held' });
   });
 
   it('treats an explicit null from PCC as not provided, never as clearing the field', () => {

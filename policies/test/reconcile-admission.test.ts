@@ -47,6 +47,24 @@ describe('reconcileAdmission', () => {
     expect(r.warnings.length).toBeGreaterThan(0);
   });
 
+  it('disputes an event that arrives without a PCC admission id instead of joining manual admissions', () => {
+    const noId = ev({});
+    (noId as { pccAdmissionId: unknown }).pccAdmissionId = undefined;
+    const r = reconcileAdmission(noId, 'ra-1', [adm({ pccAdmissionId: undefined })]);
+    expect(r).toMatchObject({ action: 'dispute', code: 'admission.unattributedAdtRecord' });
+  });
+
+  it('disputes an unknown ADT event type instead of fabricating an admission', () => {
+    const r = reconcileAdmission(ev({ type: 'bedhold' as never, pccAdmissionId: 902 }), 'ra-1', []);
+    expect(r).toMatchObject({ action: 'dispute', code: 'admission.unattributedAdtRecord' });
+  });
+
+  it('warns when a transfer lands on an already-discharged admission', () => {
+    const r = reconcileAdmission(ev({ type: 'transfer' }), 'ra-1', [adm({ status: 'discharged' })]);
+    if (r.action !== 'update') throw new Error('expected update');
+    expect(r.warnings.length).toBeGreaterThan(0);
+  });
+
   it('disputes regardless of array order when one PCC admission id sits on two patients', () => {
     const own = adm({});
     const other = adm({ raAdmissionId: 'adm-2', raPatientId: 'ra-OTHER' });

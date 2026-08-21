@@ -19,9 +19,19 @@ export function reconcileAdmission(
     };
   }
 
+  // Runtime guard: an event that lost its admission id at a cast boundary must
+  // not join to manual admissions, whose pccAdmissionId is legitimately absent.
+  if (event.pccAdmissionId == null) {
+    return {
+      action: 'dispute',
+      code: 'admission.unattributedAdtRecord',
+      warnings: [`${event.type} event arrived without a PCC admission id — cannot be attributed`],
+    };
+  }
+
   // Collect ALL records carrying this PCC admission id: with corrupted data one
   // id can sit on two patients, and the outcome must not depend on array order.
-  const matches = existing.filter(a => a.pccAdmissionId === event.pccAdmissionId);
+  const matches = existing.filter(a => a.pccAdmissionId != null && a.pccAdmissionId === event.pccAdmissionId);
   const foreign = matches.find(a => a.raPatientId !== linkedRaPatientId);
   if (foreign) {
     return {
@@ -39,13 +49,19 @@ export function reconcileAdmission(
     if (matches.length > 1) {
       warnings.push('more than one admission record carries this PCC admission id — data needs cleanup');
     }
-    if ((event.type === 'admit' || event.type === 'readmit') && match.status === 'discharged') {
-      warnings.push('admit/readmit event for an already-discharged admission — possible out-of-order delivery or a readmission reusing the old id');
+    // ANY event landing on a closed admission is the same anomaly signal:
+    // events for a stay RehabAlpha believes is over.
+    if (match.status === 'discharged') {
+      warnings.push(`${event.type} event for an already-discharged admission — possible out-of-order delivery or id reuse`);
     }
     return { action: 'update', raAdmissionId: match.raAdmissionId, warnings };
   }
 
-  if (event.type === 'discharge' || event.type === 'update' || event.type === 'transfer') {
+  // Only admit/readmit may create a new admission. Everything else — including
+  // event types this policy has never seen (a future PCC actionType crossing a
+  // cast boundary) — disputes instead of fabricating an admission, per the
+  // unknown-code rule in DESIGN.md §4.2.
+  if (event.type !== 'admit' && event.type !== 'readmit') {
     return {
       action: 'dispute',
       code: 'admission.unattributedAdtRecord',
@@ -54,11 +70,10 @@ export function reconcileAdmission(
   }
 
   // admit / readmit with a new PCC admission id → new RA admission.
-  // Any other active admission in the provided set — on this chart, or a manual one
-  // on a suspected duplicate chart — is drift the therapist has to see.
+  // Any other active admission in the provided set — on this chart, or a manual
+  // one on a suspected duplicate chart — is drift the therapist has to see.
   const warnings: string[] = [];
-  const hasActive = existing.some(a => a.status === 'active');
-  if (hasActive) {
+  if (existing.some(a => a.status === 'active')) {
     warnings.push('another active admission exists — possibly the same stay entered by hand; surfacing as drift for review');
   }
   return { action: 'attach', raPatientId: linkedRaPatientId, warnings };

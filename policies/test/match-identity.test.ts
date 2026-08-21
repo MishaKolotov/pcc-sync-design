@@ -9,7 +9,8 @@ const betty: PccPatientRef = {
 };
 
 const chart = (over: Partial<RaPatientCandidate>): RaPatientCandidate => ({
-  raPatientId: 'ra-1', firstName: 'Betty', lastName: 'Harmon', birthDate: '1948-03-14', ...over,
+  raPatientId: 'ra-1', orgUuid: 'org-1', facId: 12,
+  firstName: 'Betty', lastName: 'Harmon', birthDate: '1948-03-14', ...over,
 });
 
 describe('matchIdentity', () => {
@@ -57,6 +58,60 @@ describe('matchIdentity', () => {
   it('sends a demographic twin of an already-linked chart to review instead of creating a duplicate', () => {
     const d = matchIdentity({ ...betty, patientId: 9999, medicalRecordNumber: undefined }, [chart({ linkedPccPatientId: 4711 })]);
     expect(d.kind).toBe('review');
+  });
+
+  it('never auto-links on a shared all-digit placeholder MRN (000000 on both sides)', () => {
+    const d = matchIdentity(
+      { ...betty, medicalRecordNumber: '000000' },
+      [chart({ raPatientId: 'ra-x', firstName: 'Carl', lastName: 'Nguyen', birthDate: '1939-01-02', medicalRecordNumber: '000000' })],
+    );
+    expect(d).toEqual({ kind: 'create' });
+  });
+
+  it('demotes an exact MRN match to review when the dates of birth conflict', () => {
+    const d = matchIdentity(betty, [chart({ medicalRecordNumber: 'MRN-0042', firstName: 'Carl', lastName: 'Nguyen', birthDate: '1939-01-02' })]);
+    if (d.kind !== 'review') throw new Error('expected review');
+    expect(d.candidates[0]?.reasons).toContain('MRN matches, but date of birth differs');
+  });
+
+  it('disputes to review when two charts are linked to the same PCC record, in any order', () => {
+    const a = chart({ raPatientId: 'ra-1', linkedPccPatientId: 4711 });
+    const b = chart({ raPatientId: 'ra-2', linkedPccPatientId: 4711 });
+    for (const order of [[a, b], [b, a]]) {
+      const d = matchIdentity(betty, order);
+      expect(d.kind).toBe('review');
+    }
+  });
+
+  it('ignores candidates from another facility even on an exact MRN match', () => {
+    const d = matchIdentity(betty, [chart({ facId: 7, medicalRecordNumber: 'MRN-0042' })]);
+    expect(d).toEqual({ kind: 'create' });
+  });
+
+  it('remembers "not the same person": rejected pairs never re-enter the review queue', () => {
+    const d = matchIdentity({ ...betty, medicalRecordNumber: undefined }, [chart({ rejectedPccPatientIds: [4711] })]);
+    expect(d).toEqual({ kind: 'create' });
+  });
+
+  it('routes an exact MRN match on a previously rejected pair to review, never auto-link', () => {
+    const d = matchIdentity(betty, [chart({ medicalRecordNumber: 'MRN-0042', rejectedPccPatientIds: [4711] })]);
+    if (d.kind !== 'review') throw new Error('expected review');
+    expect(d.candidates[0]?.reasons).toContain('MRN matches a chart previously marked as a different person');
+  });
+
+  it('treats a runtime null linkedPccPatientId as unlinked (MRN still auto-links)', () => {
+    const c = chart({ medicalRecordNumber: 'MRN-0042', firstName: 'Elizabeth' });
+    (c as { linkedPccPatientId: unknown }).linkedPccPatientId = null;
+    expect(matchIdentity(betty, [c])).toEqual({ kind: 'auto-link', raPatientId: 'ra-1', signal: 'exact-mrn' });
+  });
+
+  it('surfaces negative signals in review reasons (matching names, conflicting DOB)', () => {
+    const d = matchIdentity(
+      { ...betty, medicalRecordNumber: undefined, firstName: 'Harold', lastName: 'Nakamura', birthDate: '1939-01-12' },
+      [chart({ firstName: 'Harold', lastName: 'Nakamura', birthDate: '1939-01-21' })],
+    );
+    if (d.kind !== 'review') throw new Error('expected review');
+    expect(d.candidates[0]?.reasons).toContain('date of birth differs');
   });
 
   it('never auto-links on a shared placeholder MRN (N/A on both sides)', () => {
